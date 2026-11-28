@@ -1,0 +1,4 @@
+# This file is mostly just for w3m; see this FAQ:
+# https://w3m.sourceforge.net/FAQ.html#www
+
+image/*; imv %s

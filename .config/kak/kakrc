@@ -1,0 +1,127 @@
+# Modules are defined in 'kak/autoload/(...)'.
+require-module config-yank
+require-module config-ctags
+
+# TODO: FIXME!
+#require-module config-git
+#require-module config-lsp
+#require-module config-kak-tree-sitter
+
+# Filetype modules.
+require-module config-glsl
+require-module config-email
+
+# General options.
+set global indentwidth 4
+set global tabstop 4
+set global indentwidth 4
+set global ui_options terminal_assistant=none
+
+# Always keep X lines and Y columns displayed around the cursor
+set-option global scrolloff 4,3
+
+add-highlighter global/ show-matching
+
+# Highlight trailing whitespace
+#add-highlighter global/ regex \h+$ 0:Error
+
+# Softwrap long lines
+# TODO: Enable this just for .md files.
+#add-highlighter global/ wrap -word -indent
+
+# Credits to @hadronized for some configurations.
+
+###
+### Keybindings.
+###
+map global prompt <c-p> <s-tab>
+map global prompt <c-n> <tab>
+
+# TODO: Rebind ctrl-b/f to something more useful.
+# TODO: Add a bind to paste from yank in Insert mode.
+
+#
+## Normal mode.
+#
+map global normal X 'x<a-;>' -docstring 'select lines upwards'
+map global normal <tab> '<a-;>' -docstring 'swap anchor & cursor'
+map global normal '#' ':comment-line<ret>' -docstring 'comment line'
+map global normal '<a-#>' ':comment-block<ret>' -docstring 'comment block'
+map global normal "'" '"' -docstring 'choose register'
+
+# Remap 'q' to go backwards, so it's next to 'w' and 'e'.
+map global normal ^ q
+map global normal <a-^> Q
+map global normal q b
+map global normal Q B
+map global normal <a-q> <a-b>
+map global normal <a-Q> <a-B>
+
+# 'b' and its shifted/alt variants are now freed up.
+# Let's use the to navigate Buffers.
+map global normal b ': buffer-next<ret>'
+map global normal B ': buffer-previous<ret>'
+map global normal '<a-b>' ': delete-buffer<ret>'
+map global normal '<C-b>' ': buffer '
+
+# I rarely want to clobber my yank register when deleting,
+# so avoid it by default.
+# The one exception is if I select entire lines, to cut and paste.
+map global normal d '<a-d>'
+map global normal c '<a-c>'
+map global normal '<a-c>' 'c'
+map global normal '<a-d>' 'd'
+
+#
+## User mode.
+#
+map global user <space> '<a-;>' -docstring 'swap anchor & cursor'
+map global user w ':write<ret>'
+map global user e ':e<space>'
+map global user q ':q<ret>'
+
+#
+## Insert mode.
+#
+# Quick-leave insert mode.
+map global insert '<c-j>' '<esc>j'
+map global insert '<c-l>' '<esc>l'
+map global insert '<c-k>' '<esc>k'
+map global insert '<c-h>' '<esc>h'
+map global normal '<c-j>' 'j'
+map global normal '<c-l>' 'l'
+map global normal '<c-k>' 'k'
+map global normal '<c-h>' 'h'
+
+# TODO: Not sure if this is useful.
+map global insert <c-w> '<esc>:execute-keys bd<ret>i'
+
+# Toggle mode (accessed in User mode).
+declare-user-mode user-toggle
+map global user T ':enter-user-mode user-toggle<ret>' -docstring 'toggle'
+
+map global user-toggle c ':toggle-column-limit-hl<ret>' -docstring 'toggle column limit (110)'
+declare-option bool column_limit_enabled false
+define-command toggle-column-limit-hl %{
+  evaluate-commands "toggle-column-limit-hl-%opt{column_limit_enabled}"
+}
+
+define-command -hidden toggle-column-limit-hl-false %{
+  set-option global column_limit_enabled true
+  add-highlighter global/column-limit column 110 default,black+d
+}
+
+define-command -hidden toggle-column-limit-hl-true %{
+  set-option global column_limit_enabled false
+  remove-highlighter global/column-limit
+}
+
+###
+### VISUALS
+###
+
+# Main / default highlighters
+#set-face global Whitespace black+f
+#set-face global WhitespaceIndent black+f
+
+# TODO: Edit the highlight 'face' to be more visible; add italics?
