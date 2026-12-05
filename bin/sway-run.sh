@@ -13,6 +13,6 @@ export _JAVA_AWT_WM_NONREPARENTING=1
 
 # Misc
 export XKB_DEFAULT_OPTIONS=caps:ctrl_modifier
-export term=foot
+export term=footclient
 
 exec dbus-run-session sway
