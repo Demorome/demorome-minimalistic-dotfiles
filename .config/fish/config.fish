@@ -91,17 +91,34 @@ bind --mode insert ctrl-j down-or-search
 bind --mode insert ctrl-k up-or-search
 
 function grep --wraps grep
-    command grep --color=always --exclude-dir={.git,.cache} --exclude={fish_history} $argv
+    # -I is so we ignore binary files.
+    # -E is for Extended Regexp.
+    # -n is to print line numbers.
+    command grep --color=always -IEn --exclude-dir={.git,.cache} --exclude={fish_history} $argv
 end
 
-set -g grep_cmd 'grep -Pi'
-set -g grep_cmd_quote (string join '' $grep_cmd ' \'')
+function improve-grep-format
+    # TODO: Is there a way to optimize this? Async?
+	while read -l dir_match
+		set -l dir (echo $dir_match | cut -d: -f 1,2)
+		set -l match (echo $dir_match | cut -d: -f 3)
+
+        # Adding the ./ helps so my Foot terminal can accurately quick-open files.
+        # Otherwise, increase readability by splitting the output.
+		printf "./$dir\n$match\n\n"
+	end
+end
+
 # Type 'g<SPACE>' for a grep cmd suitable to piping.
 # 'ctrl-g' is for grepping inside the directory. 
-abbr --add g --set-cursor=! (string join '' $grep_cmd_quote '!')
-bind --mode insert ctrl-g 'commandline -i (string join "" $grep_cmd "R")'
+abbr --add g --set-cursor=! 'grep -i - \'!'
+bind --mode insert ctrl-g 'commandline "grep -ri \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | improve-grep-format"' 'commandline --cursor $cursor_pos'
 
 # TODO: Add 'git grep' shortcuts!
+
+# TODO: Improve fzf options here? Make it auto-open in xdg-open or $EDITOR?
+# TODO: Add file preview to fzf!
+bind --mode insert ctrl-f 'commandline "find . -type f -iname \'*"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | fzf"' 'commandline --cursor $cursor_pos'
 
 # Units allows unit conversion, ex currency, and even calculates math with sin, cos, etc.
 # TODO: replace default currency away from USD.
@@ -139,11 +156,17 @@ set -g arg_finder '$(fzf -m --walker=file,follow,hidden --preview="cat {}")'
 abbr --add f --position anywhere $arg_finder 
 abbr --add F 'fzf -m' 
 #bind --mode insert ctrl-f 'commandline -i "\$(fzf -m --preview=\"cat {}\")"'
-bind --mode insert ctrl-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
+#bind --mode insert ctrl-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
 bind --mode insert alt-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
 
 # : Add jj keybind to return to Normal mode.
 bind --mode insert jj -m default backward-char force-repaint
+
+abbr --add q exit
+
+# Quick-enter local containter.
+# Mostly used to get glibc-reliant software working.
+bind --mode insert alt-a 'distrobox enter arched' repaint
 
 #
 # Add GOTO mode.
@@ -247,8 +270,9 @@ abbr --add error errno
 
 abbr --add 4DIRS --set-cursor=! "$(string join \n -- 'for dir in */' 'cd $dir' '!' 'cd ..' 'end')"
 
-# Minimize distractions by turning off tabs.
+# Minimize distractions by hiding tabs and omnibar.
 abbr --add firefox 'exec firefox --kiosk'
+abbr --add discord 'exec firefox --kiosk discord.com/channels/@me'
 
 # Convenient aliases for power management,
 # especially w/ doas config change to not require password for these.
@@ -268,8 +292,9 @@ abbr --add reboot 'doas /sbin/reboot'
 abbr --add k 'kak' $arg_finder
 abbr --add e 'kak'
 
-# Quickly search a work topic in the terminal, suuuper nice!
-abbr -a w 'surfraw duckduckgo'
+# Quickly search a work topic in the terminal, pretty sweet.
+abbr -a w --set-cursor=! 'surfraw duckduckgo \'!\''
+abbr -a ww 'w3m -v'
 abbr -a www 'w3m -v'
 abbr -a w3m 'w3m -v'
 
@@ -338,7 +363,8 @@ abbr --add gcs 'git commit -S'
 
 abbr --add gcf 'git config --list'
 
-abbr --add gcl 'git clone --recurse-submodules'
+abbr --add gcls 'git clone --recurse-submodules'
+abbr --add gcl 'git clone --bare'
 
 abbr --add gclean 'git clean -id'
 
@@ -548,4 +574,4 @@ abbr --add gamscp 'git am --show-current-patch'
 
 # Git fuzzy-finders
 #alias gbcopy='git branch | sed "s/^[* ] //" | fzf | wl-copy'
-#alias gcof='git checkout $(git branch | fzf | sed "s/^[* ] //")'
+#alias gcof='git checkout $(git branch | fzf | sed "s/^[* ] //")'kl
