@@ -60,6 +60,35 @@ function pick-files-dirs-maybe-auto-cd
 	end
 end
 
+# Mostly taken from 'fzf --fish', but simplified.
+# Also modified to accept 1 argument, to determine working dir.
+function fzf-cd-widget -d "Change directory"
+    if test -n "$argv[1]"
+        cd "$argv[1]"
+    end
+
+    if set -l result (fzf --walker=dir,follow --scheme=path --no-multi --print0 --reverse)
+      cd -- $result
+      clear
+      ls-cmd
+    else
+        if test -n "$argv[1]"
+    		cd -
+        end
+    end
+
+    commandline -f repaint
+end
+
+function fzf-cd-from-home
+	fzf-cd-widget $HOME
+end
+
+bind alt-c fzf-cd-widget
+bind alt-C fzf-cd-from-home
+bind -M insert alt-c fzf-cd-widget
+bind -M insert alt-C fzf-cd-from-home
+
 #
 # == Keybindings
 #
@@ -130,14 +159,10 @@ abbr --add u --set-cursor=! '$math_cmd "!"'
 bind --mode insert ctrl-u 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
 bind --mode insert alt-m 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
 
-# Location for our todo text file, relative to $HOME.
-set -g todo_file '/todo'
-set -g todo_file_home '~/todo'
 abbr --add t --set-cursor=! "echo '- !' >> $todo_file"
-bind --mode insert ctrl-t 'commandline "echo \'- "' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' >> $todo_file_home"' 'commandline --cursor $cursor_pos'
-# Fancy commands that amount to 'open editor at the last line'. Why was this so hard ;_;
-# The ~ / $HOME path not expanding when part of the variable content was the tricky bit.
-bind --mode insert alt-t "$EDITOR +(wc -l < (echo (string join '' $HOME $todo_file))) $todo_file_home"
+bind --mode insert ctrl-t 'commandline "echo \'- "' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' >> ~/$todo_file"' 'commandline --cursor $cursor_pos'
+# Open editor at the last line.
+bind --mode insert alt-t "$EDITOR +(wc -l < (echo $HOME/$todo_file)) ~/$todo_file"
 
 # Quick-open mail.
 abbr --add m 'aerc'
@@ -159,13 +184,17 @@ abbr --add F 'fzf -m'
 #bind --mode insert ctrl-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
 bind --mode insert alt-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
 
-# : Add jj keybind to return to Normal mode.
-bind --mode insert jj -m default backward-char force-repaint
+# Quick-return to Normal mode.
+#bind --mode insert jj -m default backward-char force-repaint
+bind --mode insert ctrl-space -m default backward-char force-repaint
+# Need to replace the ctrl+space binding, previously used to escape abbrevs.
+bind --mode insert ctrl-shift-space 'commandline -i " "'
 
 abbr --add q exit
 
 # Quick-enter local containter.
-# Mostly used to get glibc-reliant software working.
+# Mostly used to get glibc-reliant software working,
+# if we're in a MUSL libc environment.
 bind --mode insert alt-a 'distrobox enter arched' repaint
 
 #
@@ -178,9 +207,6 @@ bind --mode goto jj -m insert repaint-mode
 bind --mode goto escape -m insert repaint-mode
 bind --mode goto alt-g -m insert repaint-mode
 # One-shot movement to common paths/files.
-# 'w' for Work.
-bind --mode goto alt-w -m insert 'cd $CURRENT_PROJECT_DIRS[0]' repaint 'echo' 'ls-cmd' repaint
-bind --mode goto w -m insert 'cd $CURRENT_PROJECT_DIRS[0]' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto alt-c -m insert 'cd ~/code' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto c -m insert 'cd ~/code' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto alt-b -m insert 'cd ~/bin' repaint 'echo' 'ls-cmd' repaint

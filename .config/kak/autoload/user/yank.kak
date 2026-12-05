@@ -1,7 +1,8 @@
 provide-module config-yank %{
   map global user p ':extra-paste-system<ret>' -docstring 'paste selections from system clipboard'
   map global user y ':extra-yank-system<ret>'  -docstring 'yank to system clipboard'
-  map global user Y ':extra-yank-cursor<ret>'  -docstring 'yank cursor'
+  map global user Y ':extra-yank-cursor<ret>'  -docstring 'yank cursor (path,line,col)'
+  map global user d ':extra-yank-system<ret>"_d' -docstring 'delete+yank system clipboard'
 
   define-command extra-yank-buffile -docstring 'yank the path of the current buffer' %{
     set-register p %val{buffile}

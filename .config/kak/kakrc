@@ -72,6 +72,11 @@ map global normal c '<a-c>'
 map global normal '<a-c>' 'c'
 map global normal '<a-d>' 'd'
 
+map global normal '<c-j>' 'j'
+map global normal '<c-l>' 'l'
+map global normal '<c-k>' 'k'
+map global normal '<c-h>' 'h'
+
 #
 ## User mode.
 #
@@ -84,14 +89,21 @@ map global user q ':q<ret>'
 ## Insert mode.
 #
 # Quick-leave insert mode.
+map global insert '<c-space>' '<esc>'
 map global insert '<c-j>' '<esc>j'
 map global insert '<c-l>' '<esc>l'
 map global insert '<c-k>' '<esc>k'
 map global insert '<c-h>' '<esc>h'
-map global normal '<c-j>' 'j'
-map global normal '<c-l>' 'l'
-map global normal '<c-k>' 'k'
-map global normal '<c-h>' 'h'
+
+# Add newline above.
+# ret = Return = Enter
+map global insert <s-ret> '<esc><a-O>i'
+# Add newline below (without breaking current line).
+map global insert <a-ret> '<esc><a-o>i'
+
+# Paste from yank register.
+map global insert <c-p> '<esc>pi'
+map global insert <c-P> '<esc>Pi'
 
 # TODO: Not sure if this is useful.
 map global insert <c-w> '<esc>:execute-keys bd<ret>i'

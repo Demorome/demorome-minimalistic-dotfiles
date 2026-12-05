@@ -6,6 +6,9 @@ export BROWSER=w3m
 export LANG=en_US.UTF-8
 export HISTSIZE=1048576
 
+# Name for our todo text file, relative to $HOME.
+export todo_file=todo
+
 # Standardize user directories for programs.
 # This helps avoid polluting $HOME, expecially for configs.
 export XDG_CONFIG_HOME="$HOME/.config"

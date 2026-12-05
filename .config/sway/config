@@ -30,11 +30,12 @@ set $workspace_messages 10
 # Default startup apps.
 #
 # TODO: Find a better way to sync program launch.
-# 'exec' alone seems async, need to wrap with swaymsg to avoid that.
+# 'exec' alone seems async, need to wrap with sleep+swaymsg to avoid that.
 # https://github.com/swaywm/sway/issues/5070#issuecomment-627182440
 exec foot --server
 exec sleep 0.1s && swaymsg "workspace $workspace_messages; exec $term catgirl config; exec $term aerc;"
-exec sleep 0.2s && swaymsg "workspace 1; exec $term"
+#exec sleep 0.15s && swaymsg "workspace 2; exec $term"
+exec sleep 0.2s && swaymsg "workspace 1; exec $term $EDITOR +(wc -l < (echo $HOME/$todo_file)) ~/$todo_file"
 
 # Startup programs that re-launch if Sway was reloaded.
 exec_always mako
