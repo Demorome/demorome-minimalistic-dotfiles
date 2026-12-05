@@ -1,5 +1,11 @@
 # Read `man 5 sway` for a complete reference.
 
+#
+# Window Rules:
+#
+# Auto-focus newly opened apps.
+for_window [app_id=.*] focus
+
 # Default layout.
 workspace_layout tabbed
 
@@ -13,21 +19,29 @@ set $down j
 set $up k
 set $right l
 # Your preferred terminal emulator
-set $term foot
+set $term footclient
 # Your preferred application launcher
 #set $menu wmenu-run
 #set $menu fuzzel
+# Your workspaces.
+set $workspace_messages 10
 
 #
 # Default startup apps.
 #
-exec foot
+# TODO: Find a better way to sync program launch.
+# 'exec' alone seems async, need to wrap with swaymsg to avoid that.
+# https://github.com/swaywm/sway/issues/5070#issuecomment-627182440
+exec foot --server
+exec sleep 0.1s && swaymsg "workspace $workspace_messages; exec $term catgirl config; exec $term aerc;"
+exec sleep 0.2s && swaymsg "workspace 1; exec $term"
 
-#
 # Startup programs that re-launch if Sway was reloaded.
-#
 exec_always mako
 exec_always wlsunset -s 21:45 -S 06:30 -d 1800 -t 500
+
+# Exec daemons.
+exec gnome-keyring-daemon
 
 #
 # Colors & Visuals:
@@ -49,12 +63,6 @@ hide_edge_borders smart
 font pango:monospace 0.1
 titlebar_border_thickness 0
 titlebar_padding 0
-
-#
-# Window Rules:
-#
-# Auto-focus newly opened apps.
-for_window [app_id=.*] focus
 
 #
 # Status Bar:
@@ -98,9 +106,9 @@ focus_on_window_activation urgent
 # resumed. It will also lock your screen before your computer goes to sleep.
 #
 exec swayidle -w \
-        timeout 200 'brightnessctl --save && brightnessctl set 1' resume 'brightnessctl --restore' \
-        timeout 300 'swaylock -f -c 000000' \
-	timeout 300 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
+	timeout 200 'brightnessctl --save && brightnessctl set 1' resume 'brightnessctl --restore' \
+    timeout 300 'swaylock -f -c 000000' \
+	timeout 275 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
 	before-sleep 'swaylock -f -c 000000'
 
 # Auto-hide cursor after inactivity.
@@ -139,6 +147,9 @@ focus_wrapping no
 
     # Kill focused window
     bindsym $mod+q kill
+
+    # Start workspace launcher.
+    bindsym $mod+w exec $term init-work.sh
 
     # Start your launcher
     # TODO: Use a quake-like hover terminal instead?
@@ -309,8 +320,5 @@ bindsym $mod+r mode "resize"
     # Special key to take a screenshot with grim
     bindsym Print exec grim
 
-
-# Exec daemons / startup programs.
-exec gnome-keyring-daemon
 
 include ~/.config/sway/`hostname`
