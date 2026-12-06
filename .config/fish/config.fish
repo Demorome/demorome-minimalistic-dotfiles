@@ -20,8 +20,11 @@ end
 ls-cmd
 
 set -g fzf_binds \
-	--bind "alt-l:accept" --bind "alt-h:abort" --bind "alt-q:abort" \
-	--bind "l:accept" --bind "h:abort" --bind "q:abort" \
+	--bind "alt-l:accept" --bind "alt-h:put(h)" --bind "alt-q:abort" \
+	--bind "l:accept" \
+	# Custom exit code, to signal a special exit case (go up a directory).
+	--bind "h:become(exit 69)" \
+	--bind "q:abort" \
 	--bind "alt-c:abort" --bind "alt-k:up" --bind "alt-j:down" --bind "alt-enter:accept" \
 	--bind "k:up" --bind "j:down" \
 	--bind "ctrl-k:put(k)" --bind "ctrl-j:put(j)" --bind "ctrl-h:put(h)" --bind "ctrl-l:put(l)" \
@@ -42,7 +45,8 @@ function pick-files-dirs-maybe-auto-cd
     	return
 	end
     set -l results (printf "%s\n" $ls_result | fzf -m --ansi -0 --layout=reverse --preview="smart-preview {}" --preview-window=right,65% $fzf_binds)
-    if test $status -eq 0
+    set -l fzf_status $status
+    if test $fzf_status -eq 0
 		set -l last_char (string sub --start=-1 "$results")
 		if test $last_char != '/'; or test (count $results) -ge 2
     		set -l cursor_pos (commandline --cursor)
@@ -52,12 +56,18 @@ function pick-files-dirs-maybe-auto-cd
     		commandline --cursor $cursor_pos
     		return
 		end
-		cd $results
-		clear
-		ls-cmd
-		commandline -f repaint
-		pick-files-dirs-maybe-auto-cd
+		cd $results[1]
+	else if test $fzf_status -eq 69
+    	cd ..
+	else
+    	return
 	end
+
+	clear
+	ls-cmd
+	commandline -f repaint
+	# Recursion!
+	pick-files-dirs-maybe-auto-cd
 end
 
 # Mostly taken from 'fzf --fish', but simplified.
@@ -88,6 +98,47 @@ bind alt-c fzf-cd-widget
 bind alt-C fzf-cd-from-home
 bind -M insert alt-c fzf-cd-widget
 bind -M insert alt-C fzf-cd-from-home
+
+# Relative to $HOME.
+set -g marks_file .marks
+
+function __vim_mark_set
+    # Read a single character without needing Enter
+    # TODO: Detect Esc / Ctrl-c to cancel input.
+    read -n 1 -l key
+    if string match -qr '^[a-zA-Z0-9]$' -- "$key"
+        # sed's 'w' flag lets us send changes to a file (/dev/stdout).
+        # We can then check that with grep to see if any changes were made.
+		sed -Ei 's@^('"$key"' = ).*$@\1'"$PWD"'@w /dev/stdout' $HOME/$marks_file | grep -q '.*'; or echo "$key = $PWD" >> $HOME/$marks_file
+        echo "Marked '$key' -> "$PWD
+    end
+    commandline -f repaint
+end
+
+function __vim_mark_jump
+    read -n 1 -l key
+    set -l jump_dir (sed -En 's@^'"$key"' = (.*)$@\1@w /dev/stdout' $HOME/$marks_file)
+    if test -n "$jump_dir"
+        cd "$jump_dir"
+    else
+        echo "Mark '$key' not set"
+    end
+    commandline -f repaint
+end
+
+# Optional: Helper command to view+edit all active marks
+function marks
+    $EDITOR $HOME/$marks_file
+end
+
+# Bind in Vi Normal (default) mode
+bind -M default m __vim_mark_set
+bind -M insert alt-m __vim_mark_set
+bind -M insert ctrl-m __vim_mark_set
+bind -M default "'" __vim_mark_jump
+bind -M default '`' __vim_mark_jump
+bind -M insert "alt-'" __vim_mark_jump
+bind -M insert 'alt-`' __vim_mark_jump
 
 #
 # == Keybindings
@@ -157,7 +208,7 @@ abbr --add u --set-cursor=! '$math_cmd "!"'
 # Lenghty binding that is just the equivalent of the above abbrev.
 # Most of the code is just to set and restore the cursor pos, so we land in the string.
 bind --mode insert ctrl-u 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
-bind --mode insert alt-m 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
+# bind --mode insert ctrl-m 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
 
 abbr --add t --set-cursor=! "echo '- !' >> $todo_file"
 bind --mode insert ctrl-t 'commandline "echo \'- "' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' >> ~/$todo_file"' 'commandline --cursor $cursor_pos'
@@ -167,7 +218,7 @@ bind --mode insert alt-t "$EDITOR +(wc -l < (echo $HOME/$todo_file)) ~/$todo_fil
 # Quick-open mail.
 abbr --add m 'aerc'
 abbr --add a 'aerc'
-bind --mode insert ctrl-m 'aerc'
+# bind --mode insert ctrl-m 'aerc'
 
 bind --mode insert ctrl-z 'fg' repaint
 bind --mode insert alt-z 'fg' repaint
@@ -273,6 +324,9 @@ function fish_mode_prompt
     case goto
       set_color --bold yellow
       echo '[GOTO]'
+  #case mark
+      # set_color --bold yellow
+      # echo '[MARK]'
     case '*'
       set_color --bold red
       echo '[?]'
