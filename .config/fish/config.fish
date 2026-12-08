@@ -10,6 +10,10 @@ if not status --is-interactive
 	exit
 end
 
+set -gx FZF_DEFAULT_OPTS \
+	'--preview="smart-preview {}" 
+	--preview-window=right,66%'
+
 #
 # == Functions
 # 
@@ -20,10 +24,10 @@ end
 ls-cmd
 
 set -g fzf_binds \
-	--bind "alt-l:accept" --bind "alt-h:put(h)" --bind "alt-q:abort" \
+	--bind "alt-l:accept" --bind "alt-q:abort" \
 	--bind "l:accept" \
 	# Custom exit code, to signal a special exit case (go up a directory).
-	--bind "h:become(exit 69)" \
+	--bind "h:become(exit 69)" --bind "alt-h:become(exit 69)" \
 	--bind "q:abort" \
 	--bind "alt-c:abort" --bind "alt-k:up" --bind "alt-j:down" --bind "alt-enter:accept" \
 	--bind "k:up" --bind "j:down" \
@@ -34,7 +38,7 @@ set -g fzf_binds \
 	# Start in the center, to reduce the navigation distance with vi-style nav.
 	--sync --bind 'result:transform:
 		set -l half_match (math ceil $FZF_MATCH_COUNT / 2)
-		echo "pos($half_match)"' \
+		echo "pos($half_match)"'
 	#--bind "alt-tab:toggle+down" --bind "alt-shift-tab:toggle+up"
 
 function pick-files-dirs-maybe-auto-cd
@@ -44,7 +48,7 @@ function pick-files-dirs-maybe-auto-cd
     	commandline -f repaint
     	return
 	end
-    set -l results (printf "%s\n" $ls_result | fzf -m --ansi -0 --layout=reverse --preview="smart-preview {}" --preview-window=right,65% $fzf_binds)
+    set -l results (printf "%s\n" $ls_result | fzf -m --reverse --ansi -0 $fzf_binds)
     set -l fzf_status $status
     if test $fzf_status -eq 0
 		set -l last_char (string sub --start=-1 "$results")
@@ -70,75 +74,27 @@ function pick-files-dirs-maybe-auto-cd
 	pick-files-dirs-maybe-auto-cd
 end
 
-# Mostly taken from 'fzf --fish', but simplified.
-# Also modified to accept 1 argument, to determine working dir.
-function fzf-cd-widget -d "Change directory"
-    if test -n "$argv[1]"
-        cd "$argv[1]"
-    end
-
-    if set -l result (fzf --walker=dir,follow --scheme=path --no-multi --print0 --reverse)
-      cd -- $result
-      clear
-      ls-cmd
-    else
-        if test -n "$argv[1]"
-    		cd -
-        end
-    end
-
-    commandline -f repaint
-end
-
-function fzf-cd-from-home
-	fzf-cd-widget $HOME
-end
-
-bind alt-c fzf-cd-widget
-bind alt-C fzf-cd-from-home
-bind -M insert alt-c fzf-cd-widget
-bind -M insert alt-C fzf-cd-from-home
+bind alt-c fancy-cd
+bind alt-C fancy-cd-from-home
+bind -M insert alt-c fancy-cd
+bind -M insert alt-C fancy-cd-from-home
 
 # Relative to $HOME.
 set -g marks_file .marks
 
-function __vim_mark_set
-    # Read a single character without needing Enter
-    # TODO: Detect Esc / Ctrl-c to cancel input.
-    read -n 1 -l key
-    if string match -qr '^[a-zA-Z0-9]$' -- "$key"
-        # sed's 'w' flag lets us send changes to a file (/dev/stdout).
-        # We can then check that with grep to see if any changes were made.
-		sed -Ei 's@^('"$key"' = ).*$@\1'"$PWD"'@w /dev/stdout' $HOME/$marks_file | grep -q '.*'; or echo "$key = $PWD" >> $HOME/$marks_file
-        echo "Marked '$key' -> "$PWD
-    end
-    commandline -f repaint
-end
-
-function __vim_mark_jump
-    read -n 1 -l key
-    set -l jump_dir (sed -En 's@^'"$key"' = (.*)$@\1@w /dev/stdout' $HOME/$marks_file)
-    if test -n "$jump_dir"
-        cd "$jump_dir"
-    else
-        echo "Mark '$key' not set"
-    end
-    commandline -f repaint
-end
-
-# Optional: Helper command to view+edit all active marks
+# View+edit all active marks.
 function marks
     $EDITOR $HOME/$marks_file
 end
 
 # Bind in Vi Normal (default) mode
-bind -M default m __vim_mark_set
-bind -M insert alt-m __vim_mark_set
-bind -M insert ctrl-m __vim_mark_set
-bind -M default "'" __vim_mark_jump
-bind -M default '`' __vim_mark_jump
-bind -M insert "alt-'" __vim_mark_jump
-bind -M insert 'alt-`' __vim_mark_jump
+bind -M default m __dir-mark-set
+bind -M insert alt-m __dir-mark-set
+bind -M insert ctrl-m __dir-mark-set
+bind -M default "'" __dir-mark-jump
+bind -M default '`' __dir-mark-jump
+bind -M insert "alt-'" __dir-mark-jump
+bind -M insert 'alt-`' __dir-mark-jump
 
 #
 # == Keybindings
@@ -170,11 +126,16 @@ bind --mode insert alt-k 'prevd' clear 'ls-cmd' repaint
 bind --mode insert ctrl-j down-or-search
 bind --mode insert ctrl-k up-or-search
 
+set -gx GREP_EXCLUDE_DIRS_BASE --exclude-dir='bin' --exclude-dir='obj'
+# This version can more safely be used inside eval'd string commands.
+set -gx GREP_EXCLUDE_DIRS_QUOTED "$GREP_EXCLUDE_DIRS_BASE" --exclude-dir="'.*'"
+set -gx GREP_EXCLUDE_DIRS_UNQUOTED "$GREP_EXCLUDE_DIRS_BASE" --exclude-dir='.*'
+
 function grep --wraps grep
     # -I is so we ignore binary files.
     # -E is for Extended Regexp.
     # -n is to print line numbers.
-    command grep --color=always -IEn --exclude-dir={.git,.cache} --exclude={fish_history} $argv
+    command grep --color=always -IEn $GREP_EXCLUDE_DIRS_UNQUOTED $argv
 end
 
 function improve-grep-format
@@ -192,13 +153,16 @@ end
 # Type 'g<SPACE>' for a grep cmd suitable to piping.
 # 'ctrl-g' is for grepping inside the directory. 
 abbr --add g --set-cursor=! 'grep -i - \'!'
-bind --mode insert ctrl-g 'commandline "grep -ri \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | improve-grep-format"' 'commandline --cursor $cursor_pos'
+# bind --mode insert ctrl-g 'commandline "grep -ri \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | improve-grep-format"' 'commandline --cursor $cursor_pos'
+bind --mode insert ctrl-g 'livegrep'
 
 # TODO: Add 'git grep' shortcuts!
 
 # TODO: Improve fzf options here? Make it auto-open in xdg-open or $EDITOR?
 # TODO: Add file preview to fzf!
-bind --mode insert ctrl-f 'commandline "find . -type f -iname \'*"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | fzf"' 'commandline --cursor $cursor_pos'
+# bind --mode insert ctrl-f 'commandline "find . -type f -iname \'*"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | fzf"' 'commandline --cursor $cursor_pos'
+# "Find Files" mode.
+bind --mode insert ctrl-f 'find-files'
 
 # Units allows unit conversion, ex currency, and even calculates math with sin, cos, etc.
 # TODO: replace default currency away from USD.
@@ -367,10 +331,10 @@ abbr --add reboot 'doas /sbin/reboot'
 # and then these will be put in open buffers when we open Vim!
 #abbr --add v 'vim $(fzf -m --preview="bat --color=always {}")'
 
-# Same thing but for Kakoune editor.
-# TODO: Find/make a more ethical version (i.e. anti-LLM).
-abbr --add k 'kak' $arg_finder
-abbr --add e 'kak'
+set -gx recent_files_list "$HOME/.recent"
+bind --mode insert alt-r 'open-recent'
+abbr --add E "editor" $arg_finder
+abbr --add e "editor"
 
 # Quickly search a work topic in the terminal, pretty sweet.
 abbr -a w --set-cursor=! 'surfraw duckduckgo \'!\''
@@ -380,6 +344,11 @@ abbr -a w3m 'w3m -v'
 
 # Some abbr taken from https://github.com/lewisacidic/fish-scripting
 
+function mkdir-cd
+	command mkdir -p $argv[1]
+	cd $argv[1]
+end
+
 # REMINDER: cdh is cool!
 abbr --add - 'cd -'
 #abbr -a rm 'trash-put'
@@ -387,7 +356,11 @@ abbr --add - 'cd -'
 #abbr -a awk string
 abbr -a ln 'ln -s'
 abbr -a rd 'rmdir'
-abbr -a md 'mkdir -p'
+abbr -a md 'mkdir-cd'
+abbr -a 'rmr' 'rm -ri'
+abbr -a r 'rm -ri'
+abbr -a c --set-cursor=! 'cd ! && ls-cmd'
+# abbr -a cd --set-cursor=! 'cd ! && ls-cmd'
 
 #alias l='eza -blF --git --header --group-directories-first --icons=auto --color=auto'
 #alias d='dirs'
@@ -407,7 +380,10 @@ abbr --add lg 'lazygit'
 abbr --add gg 'lazygit'
 
 abbr --add ga "git add -p"
+# Adds all files to the git index, including untracked.
 abbr --add gaa 'git add --all'
+# u = update (add all tracked files).
+abbr --add gau 'git add -u'
 abbr --add gapp 'git apply'
 
 abbr --add gb 'git branch'

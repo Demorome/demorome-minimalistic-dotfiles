@@ -35,7 +35,7 @@ set $workspace_messages 10
 exec foot --server
 exec sleep 0.1s && swaymsg "workspace $workspace_messages; exec $term catgirl config; exec $term aerc;"
 #exec sleep 0.15s && swaymsg "workspace 2; exec $term"
-exec sleep 0.2s && swaymsg "workspace 1; exec $term $EDITOR +(wc -l < (echo $HOME/$todo_file)) ~/$todo_file"
+exec sleep 0.2s && swaymsg "workspace 1; exec $term $EDITOR +$(wc -l < $(echo $HOME/$todo_file)) ~/$todo_file"
 
 # Startup programs that re-launch if Sway was reloaded.
 exec_always mako
@@ -72,6 +72,7 @@ titlebar_padding 0
 bar {
     font pango:monospace 12
 
+    pango_markup enabled
     position top
     mode hide
     # Show the default-hidden statusbar by holding down these keys.
