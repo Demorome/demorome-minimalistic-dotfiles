@@ -158,9 +158,7 @@ function improve-grep-format
 	end
 end
 
-# Type 'g<SPACE>' for a grep cmd suitable to piping.
 # 'ctrl-g' is for grepping inside the directory. 
-abbr --add g --set-cursor=! 'grep -i - \'!'
 # bind --mode insert ctrl-g 'commandline "grep -ri \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | improve-grep-format"' 'commandline --cursor $cursor_pos'
 bind --mode insert ctrl-g 'livegrep'
 
@@ -384,6 +382,7 @@ abbr -a dnw 'dotnet watch'
 # Git
 # TODO: Use GOT (Game of Trees) instead, since it's anti-LLM?
 # Mostly based on https://github.com/lewisacidic/fish-git-abbr
+abbr --add g 'git status -sb'
 abbr --add lg 'lazygit'
 abbr --add gg 'lazygit'
 
@@ -449,9 +448,13 @@ abbr --add gcpa 'git cherry-pick --abort'
 abbr --add gcpc 'git cherry-pick --continue'
 
 abbr --add gd 'git diff'
+# Git diff all staged and unstaged changes.
+abbr --add gda 'git diff HEAD'
+# Git diff just (u)nstaged changes.
+abbr --add gdu 'git diff'
+abbr --add gds 'git diff --staged'
 abbr --add gdca 'git diff --cached'
 abbr --add gdcw 'git diff --cached --word-diff'
-abbr --add gdct 'git diff --staged'
 abbr --add gdt 'git diff-tree --no-commit-id --name-only -r'
 # abbr --add gdnolock 'git diff ":(exclude)package-lock.json" ":(exclude)*.lock"'
 abbr --add gdup 'git diff @{upstream}'
@@ -490,13 +493,15 @@ abbr --add gke 'gitk --all (git log -g --pretty=%h) &!'
 abbr --add gfg 'git ls-files | grep'
 
 # gl: git log
-abbr --add gl 'git log'
+# abbr --add gl 'git log'
+# Provide easy copy-paste access to commit IDs.
+abbr --add gl --set-cursor=! 'git log --oneline --decorate ! | $EDITOR'
+abbr --add glo --set-cursor=! 'git log --oneline --decorate ! | $EDITOR'
 abbr --add gls 'git log --stat'
 abbr --add glsp 'git log --stat -p'
 abbr --add glg 'git log --graph'
 abbr --add glgda 'git log --graph --decorate --all'
 abbr --add glgm 'git log --graph --max-count=10'
-abbr --add glo 'git log --oneline --decorate'
 abbr --add glog 'git log --oneline --decorate --graph'
 abbr --add gloga 'git log --oneline --decorate --graph --all'
 # abbr --add glol
@@ -511,9 +516,9 @@ abbr --add gmom 'git merge origin/(git_main_branch)'
 abbr --add gmum 'git merge upstream/(git_main_branch)'
 abbr --add gma 'git merge --abort'
 
-# gmtl: git mergetool
-abbr --add gmtl 'git mergetool --no-prompt'
-abbr --add gmtlvim 'git mergetool --no-prompt --tool=vimdiff'
+# gmt: git mergetool
+abbr --add gmt 'git mergetool --no-prompt'
+abbr --add gmtvim 'git mergetool --no-prompt --tool=vimdiff'
 
 # gp: git push
 abbr --add gp 'git push'
@@ -537,7 +542,7 @@ abbr --add gplu 'git pull upstream'
 abbr --add gplum 'git pull upstream (git_main_branch)'
 
 # gr: git remote
-# abbr --add gr 'git remote -v'
+abbr --add gr 'git remote -v'
 abbr --add gra 'git remote add'
 abbr --add grau 'git remote add upstream'
 abbr --add grrm 'git remote remove'
@@ -547,8 +552,12 @@ abbr --add gru 'git remote update'
 abbr --add grv 'git remote -v'
 abbr --add grvv 'git remote -vvv'
 
+# Ammend last commit
+abbr --add ammend 'git commit --ammend'
+
 # grb: git rebase
-abbr --add grb 'git rebase'
+# abbr --add grb 'git rebase'
+abbr --add grb 'git rebase -i HEAD~2'
 abbr --add grba 'git rebase --abort'
 abbr --add grbc 'git rebase --continue'
 abbr --add grbd 'git rebase (git_develop_branch)'
@@ -592,15 +601,15 @@ abbr --add gshow 'git show'
 abbr --add gshowps 'git show --pretty=short --show-signature'
 
 # gst: git stash
-abbr --add gst 'git stash'
-abbr --add gsta 'git stash apply'
-abbr --add gstc 'git stash clear'
-abbr --add gstd 'git stash drop'
-abbr --add gstl 'git stash list'
-abbr --add gstp 'git stash pop'
-abbr --add gstshow 'git stash show --text'
-abbr --add gstall 'git stash --all'
-abbr --add gsts 'git stash save'
+# abbr --add gst 'git stash'
+# abbr --add gsta 'git stash apply'
+# abbr --add gstc 'git stash clear'
+# abbr --add gstd 'git stash drop'
+# abbr --add gstl 'git stash list'
+# abbr --add gstp 'git stash pop'
+# abbr --add gstshow 'git stash show --text'
+# abbr --add gstall 'git stash --all'
+# abbr --add gsts 'git stash save'
 
 # gsub: git submodule
 abbr --add gsub 'git submodule update --init --recursive'
