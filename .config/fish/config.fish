@@ -14,6 +14,11 @@ set -gx FZF_DEFAULT_OPTS \
 	'--preview="smart-preview {}" 
 	--preview-window=right,66%'
 
+set -g __fish_git_prompt_show_informative_status 1
+set -g __fish_git_prompt_char_dirtystate '+'
+set -g __fish_git_prompt_char_stagedstate '++'
+set -g __fish_git_prompt_showcolorhints 1
+
 #
 # == Functions
 #
