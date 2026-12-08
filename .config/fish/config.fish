@@ -16,7 +16,8 @@ set -gx FZF_DEFAULT_OPTS \
 
 #
 # == Functions
-# 
+#
+abbr --add l ls-cmd
 function ls-cmd
 	command ls -Ap --group-directories-first --color=auto -1
 end
