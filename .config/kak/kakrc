@@ -34,12 +34,23 @@ set-option global autocomplete prompt
 #add-highlighter global/ wrap -word -indent
 
 # Credits to @hadronized for some configurations.
+# Credits to @lenormf for some others: https://github.com/lenormf/out-of-the-box/blob/62b3a777d15571ebe247d8d775ddc3be9d3ee9ae/oob.kak
+
+# Underline search matches in all newly created windows
+add-highlighter global/ dynregex '%reg{/}' 0:+u
 
 ###
 ### Keybindings.
 ###
 map global prompt <c-p> <s-tab>
 map global prompt <c-n> <tab>
+
+# Indent the current selection with <tab>
+map global insert <tab> '<a-;><gt>'
+# De-indent the current selection with <s-tab>
+map global insert <s-tab> '<a-;><lt>'
+
+map global normal <c-s> ':w<ret>'
 
 # TODO: Rebind ctrl-b/f to something more useful.
 # TODO: Add a bind to paste from yank in Insert mode.
