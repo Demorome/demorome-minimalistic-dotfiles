@@ -20,7 +20,7 @@ do
 
 	hour="$(date +"%H")"
 	if [ $hour -ge '22' ] || [ $hour -le '6' ]; then
-		brightnessctl set 1% 1>/dev/null 2>/dev/null
+		brightnessctl set 1 1>/dev/null 2>/dev/null
 		# swaymsg 'bar mode dock' 1>/dev/null 2>/dev/null
 
 		# Make the time blinking red.
