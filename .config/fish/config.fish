@@ -345,9 +345,9 @@ abbr --add e "editor"
 
 # Quickly search a work topic in the terminal, pretty sweet.
 abbr -a w --set-cursor=! 'surfraw duckduckgo \'!\''
-abbr -a ww 'w3m -v'
-abbr -a www 'w3m -v'
-abbr -a w3m 'w3m -v'
+abbr -a ww 'w3m -B'
+abbr -a www 'w3m -B'
+abbr -a w3m 'w3m -B'
 
 # Some abbr taken from https://github.com/lewisacidic/fish-scripting
 
