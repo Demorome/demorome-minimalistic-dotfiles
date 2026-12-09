@@ -554,8 +554,8 @@ abbr --add gru 'git remote update'
 abbr --add grv 'git remote -v'
 abbr --add grvv 'git remote -vvv'
 
-# Ammend last commit
-abbr --add ammend 'git commit --ammend'
+# Amend last commit
+abbr --add amend 'git commit --amend'
 
 # grb: git rebase
 # abbr --add grb 'git rebase'
