@@ -1,0 +1,3 @@
+SURFRAW_quote_ifs=no
+SURFRAW_text_browser=/usr/bin/w3m
+SURFRAW_graphical=no
