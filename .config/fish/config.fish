@@ -119,6 +119,7 @@ bind p fish_clipboard_paste
 set -g fish_key_bindings fish_vi_key_bindings
 
 bind --mode insert ctrl-r history-pager
+bind --mode default q backward-word
 
 # Allow changing cursor position without reaching for arrow keys or Normal mode.
 bind --mode insert ctrl-l forward-char 

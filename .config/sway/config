@@ -65,6 +65,7 @@ font pango:monospace 0.1
 titlebar_border_thickness 0
 titlebar_padding 0
 
+
 #
 # Status Bar:
 #
@@ -74,13 +75,22 @@ bar {
 
     pango_markup enabled
     position top
-    mode hide
+    # mode hide
     # Show the default-hidden statusbar by holding down these keys.
     modifier Ctrl+$mod
 
     # When the status_command prints a new line to stdout, swaybar updates.
     status_command sway-status.sh
+
+    colors {
+        # Border, bg, text.
+        # Subtle colors, no blue.
+        focused_workspace #004000 #000000 #706000
+        inactive_workspace #332200 #000000 #034400
+    }
 }
+# TODO: FIXME
+bindsym Ctrl+$mod bar mode toggle
 
 #
 # Display(s)

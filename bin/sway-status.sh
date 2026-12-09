@@ -1,9 +1,9 @@
 #!/bin/sh
 while true
 do
-	utc="$(TZ=UTC date +"%H:%M")"
-	france="$(TZ=Europe/Paris date +"%H:%M")"
-	alberta="$(TZ=America/Edmonton date +"%H:%M")"
+	utc="$(TZ=UTC date +"%Hh")"
+	france="$(TZ=Europe/Paris date +"%Hh")"
+	alberta="$(TZ=America/Edmonton date +"%Hh")"
 	# Show UTC time offset.
 	# utc=$(date +%z)
 	local="$(date +"%m-%d, %a")"
@@ -13,12 +13,16 @@ do
 	# Idc if time is slightly off, optimize for battery life.
 	sleep_time='60s'
 
-	# TODO: Force swaybar on if battery is low (red battery color).
+	# Low battery warning.
+	if [ $battery -le '30' ]; then
+        battery="<span foreground=\"red\"><b>$battery</b></span>"
+    fi
 
 	hour="$(date +"%H")"
 	if [ $hour -ge '22' ] || [ $hour -le '6' ]; then
 		brightnessctl set 1% 1>/dev/null 2>/dev/null
-		swaymsg 'bar mode dock' 1>/dev/null 2>/dev/null
+		# swaymsg 'bar mode dock' 1>/dev/null 2>/dev/null
+
 		# Make the time blinking red.
 		# 5 = blinking.
 		# 31 = red.
@@ -33,18 +37,21 @@ do
 		# Credits for the modulo syntax:
 		# https://stackoverflow.com/a/60014569
         if [ $(( $seconds % 2 )) -eq 0 ]; then
-    		COLOR='#990000'
+    		blink_color='#990000'
         else
-    		COLOR='#ff3300'
+    		blink_color='#ff3300'
         fi
-        local_time="<span foreground=\"$COLOR\"><b>$local_time</b></span>"
+        local_time="<span foreground=\"$blink_color\"><b>$local_time</b></span>"
 
         sleep_time='0.5s'
-	else
-    	swaymsg 'bar mode hide' 1>/dev/null 2>/dev/null
+	# else
+    	# swaymsg 'bar mode hide' 1>/dev/null 2>/dev/null
 	fi
 
-	printf '%s%% | UTC %s, FR %s, AB %s | %s, %s\n' "$battery" "$utc" "$france" "$alberta" "$local" "$local_time"
+	local_time="<span foreground=\"green\"><b>$local_time</b></span>"
+	dim_color='#403000'
+	printf '<span foreground="'$dim_color'">%s%% | UTC %s, FR %s, AB %s | %s, %s</span>\n' \
+		"$battery" "$utc" "$france" "$alberta" "$local" "$local_time"
 
 	sleep $sleep_time
 done

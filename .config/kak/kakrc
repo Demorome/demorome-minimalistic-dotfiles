@@ -35,9 +35,22 @@ set-option global autocomplete prompt
 
 # Credits to @hadronized for some configurations.
 # Credits to @lenormf for some others: https://github.com/lenormf/out-of-the-box/blob/62b3a777d15571ebe247d8d775ddc3be9d3ee9ae/oob.kak
+# Also credits to @Delapouite: https://github.com/Delapouite/dot-in-the-sky/blob/035bf5a9b5b71c6c518f1090c758115e7e51620b/.config/kak/kakrc
 
 # Underline search matches in all newly created windows
 add-highlighter global/ dynregex '%reg{/}' 0:+u
+hook global NormalKey '/|<a-/>|\?|<a-\?>' %{
+  set-face window SearchRegister CurrentSearch
+  hook -once window ModeChange 'pop:prompt:normal' %{
+    set-face window SearchRegister Default
+  }
+}
+hook global NormalKey 'n|<a-n>|N|<a-N>|\*|<a-\*>' %{
+  set-face window SearchRegister CurrentSearch
+}
+hook global NormalKey '<esc>' %{
+  set-face window SearchRegister Default
+}
 
 ###
 ### Keybindings.
@@ -45,15 +58,25 @@ add-highlighter global/ dynregex '%reg{/}' 0:+u
 map global prompt <c-p> <s-tab>
 map global prompt <c-n> <tab>
 
-# Indent the current selection with <tab>
-map global insert <tab> '<a-;><gt>'
-# De-indent the current selection with <s-tab>
-map global insert <s-tab> '<a-;><lt>'
-
 map global normal <c-s> ':w<ret>'
 
 # TODO: Rebind ctrl-b/f to something more useful.
 # TODO: Add a bind to paste from yank in Insert mode.
+
+
+# Indent the current selection with <tab>
+# map global insert <tab> '<a-;><gt>'
+# De-indent the current selection with <s-tab>
+# map global insert <s-tab> '<a-;><lt>'
+
+#
+## Indent
+# Credits to Delapouite.
+map global normal <tab> <gt>                                  -docstring 'indent ⇥'
+map global normal <s-tab> <lt>                                -docstring 'dedent ⇤'
+map global user <tab> ': set global indentwidth 0<ret>'       -docstring 'indent tab ↹'
+map global user 2 ': set global indentwidth 2<ret>'           -docstring 'indent space ␣2'
+map global user 4 ': set global indentwidth 4<ret>'           -docstring 'indent space ␣4'
 
 #
 ## Normal mode.
@@ -63,6 +86,12 @@ map global normal <tab> '<a-;>' -docstring 'swap anchor & cursor'
 map global normal '#' ':comment-line<ret>' -docstring 'comment line'
 map global normal '<a-#>' ':comment-block<ret>' -docstring 'comment block'
 map global normal "'" '"' -docstring 'choose register'
+map global normal '=' ': format<ret>' -docstring 'format'
+
+# map global normal <backspace> ,                               -docstring 'remove all selections except main'
+# map global normal <a-backspace> <a-,>                         -docstring 'remove main sel'
+# Without this, it's pretty annoying to insert at the right of a word selection.
+map global normal <backspace> ';i'
 
 # Remap 'q' to go backwards, so it's next to 'w' and 'e'.
 map global normal ^ q
@@ -96,7 +125,7 @@ map global normal '<c-h>' 'h'
 #
 ## User mode.
 #
-map global user <space> '<a-;>' -docstring 'swap anchor & cursor'
+map global user <space> :
 map global user w ':write<ret>'
 map global user e ':e<space>'
 map global user q ':q<ret>'
@@ -179,3 +208,34 @@ hook global ModeChange .*:insert:.* %{ try %{
     unset-face window PrimaryCursor
     unset-face window PrimaryCursorEol
 } }
+
+
+#
+# Statusline (aka 'modeline')
+# 
+# default:
+# %val{bufname} %val{cursor_line}:%val{cursor_char_column} {{context_info}} {{mode_info}} - %val{client}@[%val{session}]
+# define-command -hidden set-modelinefmt %{ evaluate-commands %sh{
+#   printf %s 'set-option buffer modelinefmt %{'
+#   if [ "$kak_opt_lsp_diagnostic_error_count" -ne 0 ]; then
+#     printf %s '{DiagnosticError}%opt{lsp_diagnostic_error_count}!{Default} '
+#   fi
+#   if [ "$kak_opt_lsp_diagnostic_warning_count" -ne 0 ]; then
+#     printf %s '{DiagnosticWarning}%opt{lsp_diagnostic_warning_count}!{Default} '
+#   fi
+#   printf %s '{{context_info}} {{mode_info}}'
+#   printf %s ' · %val{bufname} [%opt{filetype}]'
+#   if [ "$kak_opt_indentwidth" -eq 0 ]; then
+#     printf %s ' ↹%opt{tabstop}'
+#   else
+#     printf %s ' ␣%opt{indentwidth}'
+#   fi
+#   printf %s ' · %val{cursor_line}:%val{cursor_char_column}/%val{buf_line_count}'
+#   case "$kak_client" in client*) ;; *) printf %s " · $kak_client";; esac
+#   case "$kak_session" in ''|*[!0-9]*) printf %s " @$kak_session";; esac
+#   printf %s '}'
+# }}
+# hook global WinDisplay .* set-modelinefmt
+# hook global BufSetOption lsp_diagnostic_error_count=.* set-modelinefmt
+# hook global BufSetOption lsp_diagnostic_warning_count=.* set-modelinefmt
+# hook global BufSetOption indentwidth=.* set-modelinefmt
