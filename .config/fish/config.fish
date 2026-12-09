@@ -522,7 +522,8 @@ abbr --add gmt 'git mergetool --no-prompt'
 abbr --add gmtvim 'git mergetool --no-prompt --tool=vimdiff'
 
 # gp: git push
-abbr --add gp 'git push'
+# abbr --add gp 'git push'
+abbr --add gp 'git push --quiet'
 abbr --add gpd 'git push --dry-run'
 abbr --add gpf 'git push --force-with-lease'
 abbr --add gpf! 'git push --force'
