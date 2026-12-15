@@ -1,9 +1,7 @@
 function track-recent-files
 	for a in $argv
 		# Get the full path, relative to $HOME.
-		if not echo $a | grep -qE '^[/~]'
-    		set --function a (string replace "$HOME/" '' "$PWD"'/'"$a")
-		end
+		set --local a (string replace "$HOME/" '' (realpath "$a"))
 
     	# Check if file exits.
     	# WARNING: If we're creating a new file, then it won't get tracked...

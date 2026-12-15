@@ -1,4 +1,4 @@
-# FIXME: Move these 2 to .profile! 
+# FIXME: Move these 2 to .profile!
 # Increase file descriptor limit.
 # This is in case you have a big codebase and a chunky LSP.
 #ulimit -n 4096
@@ -28,8 +28,6 @@ abbr --add l ls-cmd
 function ls-cmd
 	command ls -Ap --group-directories-first --color=auto -1
 end
-
-ls-cmd
 
 set -g fzf_binds \
 	--bind "alt-l:accept" --bind "alt-q:abort" \
@@ -87,12 +85,10 @@ bind alt-C fancy-cd-from-home
 bind -M insert alt-c fancy-cd
 bind -M insert alt-C fancy-cd-from-home
 
-# Relative to $HOME.
-set -g marks_file .marks
+set -g MARKS $HOME/.marks
 
-# View+edit all active marks.
-function marks
-    $EDITOR $HOME/$marks_file
+function marks -d 'View+edit all active marks'
+    $EDITOR $MARKS
 end
 
 # Bind in Vi Normal (default) mode
@@ -107,6 +103,8 @@ bind -M insert 'alt-`' __dir-mark-jump
 #
 # == Keybindings
 #
+
+abbr -a weather 'wget -Sq -O - wttr.in/?T 2>/dev/null | less'
 
 # Sync Fish Vi-mode copy+pasting to global clipboard.
 # If we don't specify a --mode, "default" is used, aka Vi's "normal" mode, aka command mode.
@@ -181,15 +179,21 @@ abbr --add u --set-cursor=! '$math_cmd "!"'
 bind --mode insert ctrl-u 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
 # bind --mode insert ctrl-m 'commandline "$math_cmd \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\'"' 'commandline --cursor $cursor_pos'
 
-abbr --add t --set-cursor=! "echo '- !' >> $todo_file"
-bind --mode insert ctrl-t 'commandline "echo \'- "' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' >> ~/$todo_file"' 'commandline --cursor $cursor_pos'
+abbr --add t --set-cursor=! "echo '- !' >> "'$TODO'
+bind --mode insert ctrl-t 'commandline "echo \'- "' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' >> \$TODO"' 'commandline --cursor $cursor_pos'
 # Open editor at the last line.
-bind --mode insert alt-t "$EDITOR +(wc -l < (echo $HOME/$todo_file)) ~/$todo_file"
+bind --mode insert alt-t "$EDITOR +(wc -l < $TODO) $TODO"
+
+abbr --add n --set-cursor=! "echo '- !' >> "'$NOTES'
+bind --mode insert ctrl-n 'commandline "echo \'- "' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' >> \$NOTES"' 'commandline --cursor $cursor_pos'
+# Open editor at the last line.
+bind --mode insert alt-n "$EDITOR +(wc -l < $NOTES) $NOTES"
 
 # Quick-open mail.
 abbr --add m 'aerc'
-abbr --add a 'aerc'
 # bind --mode insert ctrl-m 'aerc'
+
+abbr --add irc 'catgirl config'
 
 bind --mode insert ctrl-z 'fg' repaint
 bind --mode insert alt-z 'fg' repaint

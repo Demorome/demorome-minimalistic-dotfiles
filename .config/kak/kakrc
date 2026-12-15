@@ -1,4 +1,5 @@
 # Modules are defined in 'kak/autoload/(...)'.
+require-module config-cd
 require-module config-yank
 require-module config-ctags
 
@@ -14,69 +15,24 @@ require-module config-email
 # General options.
 set global indentwidth 4
 set global tabstop 4
-set global indentwidth 4
 set global ui_options terminal_assistant=none
 
 # Always keep X lines and Y columns displayed around the cursor
-set-option global scrolloff 4,3
-
-add-highlighter global/ show-matching
+set-option global scrolloff 5,5
 
 # Disable autocomplete in Insert mode (only enable for Prompt mode).
 # Use ctrl-n to trigger a completion manually, <c-o> to re-enable.
 set-option global autocomplete prompt
 
-# Highlight trailing whitespace
-#add-highlighter global/ regex \h+$ 0:Error
-
-# Softwrap long lines
-# TODO: Enable this just for .md files.
-#add-highlighter global/ wrap -word -indent
-
-# Credits to @hadronized for some configurations.
-# Credits to @lenormf for some others: https://github.com/lenormf/out-of-the-box/blob/62b3a777d15571ebe247d8d775ddc3be9d3ee9ae/oob.kak
-# Also credits to @Delapouite: https://github.com/Delapouite/dot-in-the-sky/blob/035bf5a9b5b71c6c518f1090c758115e7e51620b/.config/kak/kakrc
-
-# Underline search matches in all newly created windows
-add-highlighter global/ dynregex '%reg{/}' 0:+u
-hook global NormalKey '/|<a-/>|\?|<a-\?>' %{
-  set-face window SearchRegister CurrentSearch
-  hook -once window ModeChange 'pop:prompt:normal' %{
-    set-face window SearchRegister Default
-  }
-}
-hook global NormalKey 'n|<a-n>|N|<a-N>|\*|<a-\*>' %{
-  set-face window SearchRegister CurrentSearch
-}
-hook global NormalKey '<esc>' %{
-  set-face window SearchRegister Default
-}
+# Command preferences.
+set-option global makecmd 'make -j$(nproc)'
+set-option global grepcmd 'ag --column'
 
 ###
 ### Keybindings.
 ###
-map global prompt <c-p> <s-tab>
-map global prompt <c-n> <tab>
-
-map global normal <c-s> ':w<ret>'
 
 # TODO: Rebind ctrl-b/f to something more useful.
-# TODO: Add a bind to paste from yank in Insert mode.
-
-
-# Indent the current selection with <tab>
-# map global insert <tab> '<a-;><gt>'
-# De-indent the current selection with <s-tab>
-# map global insert <s-tab> '<a-;><lt>'
-
-#
-## Indent
-# Credits to Delapouite.
-map global normal <tab> <gt>                                  -docstring 'indent ⇥'
-map global normal <s-tab> <lt>                                -docstring 'dedent ⇤'
-map global user <tab> ': set global indentwidth 0<ret>'       -docstring 'indent tab ↹'
-map global user 2 ': set global indentwidth 2<ret>'           -docstring 'indent space ␣2'
-map global user 4 ': set global indentwidth 4<ret>'           -docstring 'indent space ␣4'
 
 #
 ## Normal mode.
@@ -87,6 +43,21 @@ map global normal '#' ':comment-line<ret>' -docstring 'comment line'
 map global normal '<a-#>' ':comment-block<ret>' -docstring 'comment block'
 map global normal "'" '"' -docstring 'choose register'
 map global normal '=' ': format<ret>' -docstring 'format'
+map global normal <c-s> ':w<ret>' -docstring 'save'
+map global normal <a-s> <c-s> -docstring 'save selection'
+
+map global normal <minus> ': jump-next -matching \*(grep|make)(-[-\w]+)?\*<ret>'
+
+
+# map global user -docstring 'next lint error' n ':lint-next-error<ret>'
+# map global normal <c-p> :lint<ret>
+
+# Consistency change, in case this issue never gets completed:
+# https://github.com/mawww/kakoune/issues/5442
+# map -atomic global normal <a-u> U
+# map -atomic global normal U <a-u>
+map global normal <a-u> U
+map global normal U <a-u>
 
 # map global normal <backspace> ,                               -docstring 'remove all selections except main'
 # map global normal <a-backspace> <a-,>                         -docstring 'remove main sel'
@@ -108,27 +79,59 @@ map global normal B ': buffer-previous<ret>'
 map global normal '<a-b>' ': delete-buffer<ret>'
 map global normal '<C-b>' ': buffer '
 
-# I rarely want to clobber my yank register when deleting,
-# so avoid it by default.
-# The one exception is if I select entire lines, to cut and paste.
-map global normal d '<a-d>'
+# Avoid clobbering yank register when using c (Change/replace).
 map global normal c '<a-c>'
 map global normal '<a-c>' 'c'
-map global normal '<a-d>' 'd'
-map global normal '<s-d>' 'd'
+
+# TODO: Avoid cloberring yank register when (d)eleting a single char!
 
 map global normal '<c-j>' 'j'
 map global normal '<c-l>' 'l'
 map global normal '<c-k>' 'k'
 map global normal '<c-h>' 'h'
 
+# Credits to @robertmeta: https://github.com/robertmeta/kakfiles/blob/master/kakrc
+# map global normal <down> %{: grep-next-match<ret>} -docstring "Next grep match"
+# map global normal <left> %{: buffer-previous<ret>} -docstring "Prev buffer"
+# map global normal <right> %{: buffer-next<ret>} -docstring "Next buffer"
+# map global normal <up> %{: grep-previous-match<ret>} -docstring "Prev grep match"
+
+#
+## Prompt mode.
+#
+map global prompt <a-j> <tab>
+map global prompt <a-k> <s-tab>
+map global prompt <c-p> <s-tab>
+map global prompt <c-n> <tab>
+map global prompt <c-j> <down>
+map global prompt <c-k> <up>
+
 #
 ## User mode.
 #
 map global user <space> :
-map global user w ':write<ret>'
+# map global user w ':write<ret>'
 map global user e ':e<space>'
 map global user q ':q<ret>'
+
+map global user t %{: grep HACK|TODO|FIXME %val{bufname} --noheading<ret>} -docstring "Show buffer TODOs"
+map global user T %{: grep HACK|TODO|FIXME %val{bufname} --noheading<ret>} -docstring "Show CWD TODOs"
+
+map global user w ': execute-keys -draft s\h+$<ret><a-d>' -docstring 'Trim sel trailing whitespace'
+map global user W ': execute-keys -draft %s\h+$<ret><a-d>' -docstring 'Trim buf trailing whitespace'
+
+# Credits to Delapouite.
+# map global normal <tab> <gt>                                  -docstring 'indent ⇥'
+# map global normal <s-tab> <lt>                                -docstring 'dedent ⇤'
+map global user <tab> ': set global indentwidth 0<ret>'       -docstring 'indent tab ↹'
+map global user 2 ': set global indentwidth 2<ret>'           -docstring 'indent space ␣2'
+map global user 4 ': set global indentwidth 4<ret>'           -docstring 'indent space ␣4'
+
+map global user g ': grep<ret>' -docstring 'Grep selection'
+map global user G ': grep ' -docstring 'Grep'
+
+map global user c ': enter-user-mode cd<ret>' -docstring 'CD mode'
+map global user <a-t> ': enter-user-mode user-toggle<ret>' -docstring 'Toggle mode'
 
 #
 ## Insert mode.
@@ -151,12 +154,15 @@ map global insert <a-ret> '<esc><a-o>i'
 map global insert <c-p> '<esc>pi'
 map global insert <c-P> '<esc>Pi'
 
-# TODO: Not sure if this is useful.
-map global insert <c-w> '<esc>:execute-keys bd<ret>i'
+# Indent the current selection with <tab>
+# This ensures we always respect the current `indentwidth`,
+# which may be 0 if we always want tabs.
+map global insert <tab> '<a-;><gt>'
+# De-indent the current selection with <s-tab>
+map global insert <s-tab> '<a-;><lt>'
 
 # Toggle mode (accessed in User mode).
 declare-user-mode user-toggle
-map global user T ':enter-user-mode user-toggle<ret>' -docstring 'toggle'
 
 map global user-toggle c ':toggle-column-limit-hl<ret>' -docstring 'toggle column limit (110)'
 declare-option bool column_limit_enabled false
@@ -178,7 +184,7 @@ define-command -hidden toggle-column-limit-hl-true %{
 ### VISUALS
 ###
 
-# Main / default highlighters
+# Main / default color highlighters
 #set-face global Whitespace black+f
 #set-face global WhitespaceIndent black+f
 
@@ -188,54 +194,140 @@ set-face global MenuBackground blue,black
 # The currently selected menu entry.
 set-face global MenuForeground black,blue
 
-set-face global PrimarySelection magenta,black
+# set-face global PrimarySelection magenta,blue
 set-face global SecondaryCursorEol black,blue,default+fg
 set-face global SecondarySelection red,black
 set-face global SecondaryCursor black,rgb:ff7000
 
 # # Switch cursor color in insert mode
+# # Also remove trailing whitespace highlighter in insert mode.
 # ──────────────────────────────────
 
-set-face global InsertCursor default,red
+set-face global InsertCursor green,red
 set-face global InsertCursorEol default,rgb:227000
 
 hook global ModeChange .*:.*:insert %{
     set-face window PrimaryCursor InsertCursor
     set-face window PrimaryCursorEol InsertCursorEol
+
+    remove-highlighter global/ShowMatchingWhitespace
 }
 
 hook global ModeChange .*:insert:.* %{ try %{
     unset-face window PrimaryCursor
     unset-face window PrimaryCursorEol
+
+    add-highlighter global/ShowMatchingWhitespace regex \h+$ 0:TrailingWhitespace
 } }
 
+
+# General visuals
+
+add-highlighter global/ show-matching
+add-highlighter global/ regex 'HACK|TODO|NOTE' 0:+rb
+add-highlighter global/ regex 'WARN(ING)?|DANGER|FIXME' 0:red,black,red+rbF
+
+set-face global attribute magenta,default,default
+# set-face global keyword blue,default,default+b
+# Olive-green.
+set-face global keyword rgb:70aF00,default,default+b
+# NOTE: Not a default face.
+set-face global entity green,default,default
+
+# Highlight trailing whitespace.
+set-face global TrailingWhitespace default,rgb:2F0000,default
+add-highlighter global/ShowMatchingWhitespace regex \h+$ 0:TrailingWhitespace
+
+# Softwrap long lines
+# TODO: Enable this just for .md files.
+#add-highlighter global/ wrap -word -indent
+
+# Credits to @hadronized for some configurations.
+# Credits to @lenormf for some others: https://github.com/lenormf/out-of-the-box/blob/62b3a777d15571ebe247d8d775ddc3be9d3ee9ae/oob.kak
+# Also credits to @Delapouite: https://github.com/Delapouite/dot-in-the-sky/blob/035bf5a9b5b71c6c518f1090c758115e7e51620b/.config/kak/kakrc
+
+# Underline search matches in all newly created windows.
+# Esc will hide the match effect, until a search-related input is pressed.
+set-face global CurrentSearch default,default,default+u
+add-highlighter global/ dynregex '%reg{/}' 0:SearchRegister
+hook global NormalKey '/|<a-/>|\?|<a-\?>' %{
+  set-face window SearchRegister CurrentSearch
+  hook -once window ModeChange 'pop:prompt:normal' %{
+    set-face window SearchRegister Default
+  }
+}
+hook global NormalKey 'n|<a-n>|N|<a-N>|\*|<a-\*>' %{
+  set-face window SearchRegister CurrentSearch
+}
+hook global NormalKey '<esc>' %{
+  set-face window SearchRegister Default
+}
 
 #
 # Statusline (aka 'modeline')
 # 
 # default:
 # %val{bufname} %val{cursor_line}:%val{cursor_char_column} {{context_info}} {{mode_info}} - %val{client}@[%val{session}]
-# define-command -hidden set-modelinefmt %{ evaluate-commands %sh{
-#   printf %s 'set-option buffer modelinefmt %{'
-#   if [ "$kak_opt_lsp_diagnostic_error_count" -ne 0 ]; then
-#     printf %s '{DiagnosticError}%opt{lsp_diagnostic_error_count}!{Default} '
-#   fi
-#   if [ "$kak_opt_lsp_diagnostic_warning_count" -ne 0 ]; then
-#     printf %s '{DiagnosticWarning}%opt{lsp_diagnostic_warning_count}!{Default} '
-#   fi
-#   printf %s '{{context_info}} {{mode_info}}'
-#   printf %s ' · %val{bufname} [%opt{filetype}]'
-#   if [ "$kak_opt_indentwidth" -eq 0 ]; then
-#     printf %s ' ↹%opt{tabstop}'
-#   else
-#     printf %s ' ␣%opt{indentwidth}'
-#   fi
-#   printf %s ' · %val{cursor_line}:%val{cursor_char_column}/%val{buf_line_count}'
-#   case "$kak_client" in client*) ;; *) printf %s " · $kak_client";; esac
-#   case "$kak_session" in ''|*[!0-9]*) printf %s " @$kak_session";; esac
-#   printf %s '}'
-# }}
-# hook global WinDisplay .* set-modelinefmt
-# hook global BufSetOption lsp_diagnostic_error_count=.* set-modelinefmt
-# hook global BufSetOption lsp_diagnostic_warning_count=.* set-modelinefmt
-# hook global BufSetOption indentwidth=.* set-modelinefmt
+define-command -hidden set-modelinefmt %{ evaluate-commands %sh{
+  printf %s 'set-option buffer modelinefmt %{'
+  # if [ "$kak_opt_lsp_diagnostic_error_count" -ne 0 ]; then
+  #   printf %s '{DiagnosticError}%opt{lsp_diagnostic_error_count}!{Default} '
+  # fi
+  # if [ "$kak_opt_lsp_diagnostic_warning_count" -ne 0 ]; then
+  #   printf %s '{DiagnosticWarning}%opt{lsp_diagnostic_warning_count}!{Default} '
+  # fi
+  printf %s '{{context_info}} {{mode_info}}'
+  printf %s ' | %val{bufname} [%opt{filetype}]'
+  if [ "$kak_opt_indentwidth" -eq 0 ]; then
+    printf %s ' ↹%opt{tabstop}'
+  else
+    printf %s ' ␣%opt{indentwidth}'
+  fi
+  printf %s ' | %val{cursor_line}:%val{cursor_char_column}/%val{buf_line_count}'
+  # case "$kak_client" in client*) ;; *) printf %s " · $kak_client";; esac
+  # case "$kak_session" in ''|*[!0-9]*) printf %s " @$kak_session";; esac
+  printf %s '}'
+}}
+hook global WinDisplay .* set-modelinefmt
+hook global BufSetOption lsp_diagnostic_error_count=.* set-modelinefmt
+hook global BufSetOption lsp_diagnostic_warning_count=.* set-modelinefmt
+hook global BufSetOption indentwidth=.* set-modelinefmt
+
+#
+## Helper functions
+#
+# Often placed here if they take too much space otherwise.
+
+# Credits to @robertmeta: https://github.com/robertmeta/kakfiles/blob/master/kakrc
+# FIXME: Support more than just Github!
+# TODO: Add support for src.ht
+define-command github-url \
+    -docstring "github-url: copy the canonical GitHub URL to the system clipboard" \
+    %{ evaluate-commands %sh{
+        # use the remote configured for fetching
+        fetch_remote=$(git config --get "branch.$(git symbolic-ref --short HEAD).remote" || printf origin)
+        base_url=$(git remote get-url "$fetch_remote" | sed -e "s|^git@github.com:|https://github.com/|")
+        # assume the master branch; this is what I want 95% of the time
+        master_commit=$(git ls-remote "$fetch_remote" master | awk '{ print $1 }')
+        relative_path=$(git ls-files --full-name "$kak_bufname")
+        selection_start="${kak_selection_desc%,*}"
+        selection_end="${kak_selection_desc##*,}"
+
+        if [ "$selection_start" == "$selection_end" ]; then
+            github_url=$(printf "%s/blob/%s/%s" "${base_url%.git}" "$master_commit" "$relative_path")
+        else
+            start_line="${selection_start%\.*}"
+            end_line="${selection_end%\.*}"
+
+            # highlight the currently selected line(s)
+            if [ "$start_line" == "$end_line" ]; then
+                github_url=$(printf "%s/blob/%s/%s#L%s" "${base_url%.git}" "$master_commit" "$relative_path" "${start_line}")
+            else
+                github_url=$(printf "%s/blob/%s/%s#L%s-L%s" "${base_url%.git}" "$master_commit" "$relative_path" "${start_line}" "${end_line}")
+            fi
+        fi
+        printf "echo -debug %s\n" "$github_url"
+        printf "execute-keys -draft '!printf %s $github_url | $kak_opt_system_clipboard_copy<ret>'\n"
+        printf "echo -markup %%{{Information}copied canonical GitHub URL to system clipboard}\n"
+    }
+}

@@ -15,10 +15,12 @@ do
 
 	# Low battery warning.
 	if [ $battery -le '30' ]; then
-        battery="<span foreground=\"red\"><b>$battery</b></span>"
+        battery="<span foreground=\"red\"><b>${battery}%</b></span>"
+	else
+    	battery=$battery'%'
     fi
 
-	hour="$(date +"%H")"
+	hour="$(date +"%-H")"
 	if [ $hour -ge '22' ] || [ $hour -le '6' ]; then
 		brightnessctl set 1 1>/dev/null 2>/dev/null
 		# swaymsg 'bar mode dock' 1>/dev/null 2>/dev/null
@@ -48,9 +50,25 @@ do
     	# swaymsg 'bar mode hide' 1>/dev/null 2>/dev/null
 	fi
 
-	local_time="<span foreground=\"green\"><b>$local_time</b></span>"
+	if [ $hour -ge '22' ] || [ $hour -lt '7' ] || [ $(( $hour % 2 )) -ne 0 ]; then
+		doas /usr/bin/wifi off 1>/dev/null 2>/dev/null
+	fi
+
+	if [ $hour -lt '7' ]; then
+    	doas /sbin/poweroff
+    fi
+
+	# mail=$(unread-mails)
+	# mail_icon='Unread'
+	# if [ $mail -gt 0 ]; then
+ #    	mail="<span foreground=\"yellow\"><b>$mail $mail_icon</b></span>"
+	# else
+ #    	mail="$mail $mail_icon"
+	# fi
+
+	local_time="<span foreground=\"#00F000\"><b>$local_time</b></span>"
 	dim_color='#403000'
-	printf '<span foreground="'$dim_color'">%s%% | UTC %s, FR %s, AB %s | %s, %s</span>\n' \
+	printf '<span foreground="'$dim_color'">%s | UTC %s, FR %s, AB %s | %s, %s</span>\n' \
 		"$battery" "$utc" "$france" "$alberta" "$local" "$local_time"
 
 	sleep $sleep_time

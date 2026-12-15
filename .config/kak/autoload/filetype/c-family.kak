@@ -11,6 +11,15 @@ hook global BufCreate .*\.c$ %{
     set-option buffer filetype c
 }
 
+hook global BufCreate .*\.cs$ %{
+    set-option buffer filetype csharp
+}
+
+# C# (csharp) project files.
+hook global BufCreate .*\.(csproj|sln|slnx|targets) %{
+  set-option buffer filetype xml
+}
+
 hook global BufCreate .*\.h$ %{
     try %{
         execute-keys -draft %{%s\b::\b|\btemplate\h*<lt>|\bclass\h+\w+|\b(typename|namespace)\b|\b(public|private|protected)\h*:<ret>}
@@ -24,7 +33,7 @@ hook global BufCreate .*\.m %{
     set-option buffer filetype objc
 }
 
-hook global WinSetOption filetype=(c|cpp|objc) %[
+hook global WinSetOption filetype=(c|cpp|csharp|objc) %[
     require-module c-family
 
     evaluate-commands "set-option window static_words %%opt{%val{hook_param_capture_1}_static_words}"
@@ -44,6 +53,10 @@ hook global WinSetOption filetype=(c|cpp|objc) %[
     "
 ]
 
+hook global WinSetOption filetype=csharp %{
+    set-option window makecmd 'dotnet build'
+}
+
 hook -group c-highlight global WinSetOption filetype=c %{
     add-highlighter window/c ref c
     hook -once -always window WinSetOption filetype=.* %{ remove-highlighter window/c }
@@ -52,6 +65,11 @@ hook -group c-highlight global WinSetOption filetype=c %{
 hook -group cpp-highlight global WinSetOption filetype=cpp %{
     add-highlighter window/cpp ref cpp
     hook -once -always window WinSetOption filetype=.* %{ remove-highlighter window/cpp }
+}
+
+hook -group csharp-highlight global WinSetOption filetype=csharp %{
+    add-highlighter window/csharp ref csharp
+    hook -once -always window WinSetOption filetype=.* %{ remove-highlighter window/csharp }
 }
 
 hook -group objc-highlight global WinSetOption filetype=objc %{
@@ -197,7 +215,7 @@ define-command -hidden c-family-insert-on-newline %[ evaluate-commands -itersel 
 
 # Regions definition are the same between c++ and objective-c
 evaluate-commands %sh{
-    for ft in c cpp objc; do
+    for ft in c cpp csharp objc; do
         if [ "${ft}" = "objc" ]; then
             maybe_at='@?'
         else
@@ -354,6 +372,58 @@ evaluate-commands %sh{
     "
 }
 
+# C# (csharp) specific
+
+# FIXME: Literals highlighting copied from cpp, verify if it's correct for C#.
+# integer literals
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b[1-9]('?\d+)*(ul?l?|ll?u?)?\b(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b0b[01]('?[01]+)*(ul?l?|ll?u?)?\b(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b0('?[0-7]+)*(ul?l?|ll?u?)?\b(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b0x[\da-f]('?[\da-f]+)*(ul?l?|ll?u?)?\b(?!\.)} 0:value
+
+# # floating point literals
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b\d('?\d+)*\.([fl]\b|\B)(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b\d('?\d+)*\.?e[+-]?\d('?\d+)*[fl]?\b(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)(\b(\d('?\d+)*)|\B)\.\d('?[\d]+)*(e[+-]?\d('?\d+)*)?[fl]?\b(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b0x[\da-f]('?[\da-f]+)*\.([fl]\b|\B)(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b0x[\da-f]('?[\da-f]+)*\.?p[+-]?\d('?\d+)*)?[fl]?\b(?!\.)} 0:value
+# add-highlighter shared/csharp/code/numbers regex %{(?i)(?<!\.)\b0x([\da-f]('?[\da-f]+)*)?\.\d('?[\d]+)*(p[+-]?\d('?\d+)*)?[fl]?\b(?!\.)} 0:value
+
+add-highlighter shared/csharp/code/functions regex %{(\w+)(?=\()} 0:function
+
+evaluate-commands %sh{
+    # Grammar
+    # Credits to @mspielberg for parts of these lists.
+    keywords='while for if else do switch case default
+              break continue return async await using namespace try catch throw
+              new extends implements throws instanceof finally as get set
+              is not unsafe'
+    attributes='final public protected private abstract const static readonly
+                unmanaged'
+    entities='class enum namespace struct union interface record'
+    types='var void dynamic string int char decimal bool double float List
+           IList Enumerable IEnumerable UInt8 UInt16 UInt32 UInt64 UInt128
+           Int8 Int16 Int32 Int64 Int128 Vector2 Task Action Func Timespan
+           Rect Matrix4x4 Vector3 Vector4 Vector Dictionary Span
+           ReadOnlySpan NativeMemory WeakReference IntPtr System
+           IDisposable IComparable IEquatable'
+    values='this true false null DEBUG RELEASE'
+    join() { sep=$2; eval set -- $1; IFS="$sep"; echo "$*"; }
+
+    # Add the language's grammar to the static completion list
+    printf %s\\n "declare-option str-list csharp_static_words $(join "${keywords} ${attributes} ${entities} ${types} ${values}" ' ')"
+
+    # Highlight keywords
+    # WARNING: "entity" highlight group does not exist by default!
+    printf %s "
+        add-highlighter shared/csharp/code/keywords regex \b($(join "${keywords}" '|'))\b 0:keyword
+        add-highlighter shared/csharp/code/attributes regex \b($(join "${attributes}" '|'))\b 0:attribute
+        add-highlighter shared/csharp/code/entities regex \b($(join "${entities}" '|'))\b 0:entity
+        add-highlighter shared/csharp/code/types regex \b($(join "${types}" '|'))\b 0:type
+        add-highlighter shared/csharp/code/values regex \b($(join "${values}" '|'))\b 0:value
+    "
+}
+
 # objective-c specific
 add-highlighter shared/objc/code/number regex %{\b-?\d+[fdiu]?|'((\\.)?|[^'\\])'} 0:value
 
@@ -473,4 +543,5 @@ define-command objc-alternative-file -docstring "Jump to the alternate objc file
 # Module aliases
 provide-module c %{ require-module c-family }
 provide-module cpp %{ require-module c-family }
+provide-module csharp %{ require-module c-family }
 provide-module objc %{ require-module c-family }

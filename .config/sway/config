@@ -29,20 +29,26 @@ set $workspace_messages 10
 #
 # Default startup apps.
 #
-# TODO: Find a better way to sync program launch.
-# 'exec' alone seems async, need to wrap with sleep+swaymsg to avoid that.
-# https://github.com/swaywm/sway/issues/5070#issuecomment-627182440
-exec foot --server
-exec sleep 0.1s && swaymsg "workspace $workspace_messages; exec $term catgirl config; exec $term aerc;"
-#exec sleep 0.15s && swaymsg "workspace 2; exec $term"
-exec sleep 0.2s && swaymsg "workspace 1; exec $term $EDITOR +$(wc -l < $(echo $HOME/$todo_file)) ~/$todo_file"
 
 # Startup programs that re-launch if Sway was reloaded.
-exec_always mako
-exec_always wlsunset -s 21:45 -S 06:30 -d 1800 -t 500
+# Existing programs don't get auto-killed, so do that manually.
+# Useful to reload configs for daemons.
+# exec_always pkill -INT mako; mako
+exec_always pkill -INT wlsunset; wlsunset -s 21:00 -S 06:30 -d 1800 -t 0 -g 0.70
+exec_always pkill -INT imapgoose; imapgoose
 
-# Exec daemons.
-exec gnome-keyring-daemon
+# Exec daemons that are unlikely to need to be re-launched.
+exec himitsud
+# Could be nice to relaunch this, but it would probably kill current terminals.
+exec foot --server
+
+# TODO: Find a better way to sync program launch.
+# We need to wait for foot --server to launch.
+# 'exec' alone seems async, need to wrap with sleep+swaymsg to avoid that.
+# https://github.com/swaywm/sway/issues/5070#issuecomment-627182440
+exec sleep 0.1s && swaymsg "workspace $workspace_messages; exec $term aerc;"
+#exec sleep 0.15s && swaymsg "workspace 2; exec $term"
+exec sleep 0.2s && swaymsg "workspace 1; exec $term $EDITOR +$(wc -l < $TODO) $TODO"
 
 #
 # Colors & Visuals:
@@ -146,6 +152,13 @@ seat * hide_cursor 2000
 # TODO: Move this config to a Thinkpad-specific config!
 input type:touchpad {
 	events disabled
+}
+
+input type:keyboard {
+    xkb_layout "us,ca"
+    # Switch layout by pressing Alt+RightAlt.
+    # Also disable Caps Lock and make it simulate Control instead.
+    xkb_options "grp:alt_altgr_toggle,caps:ctrl_modifier"
 }
 
 focus_wrapping no
@@ -264,10 +277,10 @@ focus_wrapping no
     bindsym $mod+f fullscreen
 
     # Toggle the current focus between tiling and floating mode
-    bindsym $mod+t floating toggle
+    # bindsym $mod+t floating toggle
 
     # Swap focus between the tiling area and the floating area
-    bindsym $mod+Shift+t focus mode_toggle
+    # bindsym $mod+Shift+t focus mode_toggle
 
     # Move focus to the parent container
     #bindsym $mod+a focus parent
@@ -307,6 +320,7 @@ mode "resize" {
     bindsym Escape mode "default"
 }
 bindsym $mod+r mode "resize"
+
 #
 # Utilities:
 #

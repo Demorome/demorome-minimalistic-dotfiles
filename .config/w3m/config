@@ -91,7 +91,7 @@ mailto_options 1
 mailer /usr/bin/aerc
 extbrowser xdg-open %s
 extbrowser2 firefox --kiosk %s
-extbrowser3 url=%s out_file=$NOTES && echo $url >> $out_file && echo $url saved to $out_file && read s
+extbrowser3 url=%s out_file=$NOTES && echo @url $url >> $out_file && echo $url saved to $out_file && read s
 extbrowser4 
 extbrowser5 
 extbrowser6 

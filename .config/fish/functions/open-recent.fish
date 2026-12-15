@@ -1,8 +1,12 @@
 function open-recent
     cd $HOME
-    set -l results (tac "$recent_files_list" | fzf)
-    if test -n "$results"
-        editor $results
+    set -l result (tac "$recent_files_list" | fzf)
+    if test -n "$result"
+        cd $HOME/(dirname "$result")
+        clear
+        commandline -f repaint
+        editor $HOME/$result
+    else
+        cd -
     end
-    cd -
 end
