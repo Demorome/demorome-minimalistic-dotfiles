@@ -154,12 +154,15 @@ map global insert <a-ret> '<esc><a-o>i'
 map global insert <c-p> '<esc>pi'
 map global insert <c-P> '<esc>Pi'
 
+
 # Indent the current selection with <tab>
 # This ensures we always respect the current `indentwidth`,
 # which may be 0 if we always want tabs.
-map global insert <tab> '<a-;><gt>'
+# This shortcut adds a space and deletes it, to please the <gt> god.
+# (Without it, <gt> does nothing on empty lines).
+map global insert <tab> ' <a-;><gt><backspace>'
 # De-indent the current selection with <s-tab>
-map global insert <s-tab> '<a-;><lt>'
+map global insert <s-tab> "<a-;><lt>"
 
 # Toggle mode (accessed in User mode).
 declare-user-mode user-toggle
@@ -210,7 +213,11 @@ hook global ModeChange .*:.*:insert %{
     set-face window PrimaryCursor InsertCursor
     set-face window PrimaryCursorEol InsertCursorEol
 
-    remove-highlighter global/ShowMatchingWhitespace
+    # The 'try' was added after an error was reportd when messing with <a-;>
+    # along with : and cancelling the command.
+    try %{
+        remove-highlighter global/ShowMatchingWhitespace
+    }
 }
 
 hook global ModeChange .*:insert:.* %{ try %{

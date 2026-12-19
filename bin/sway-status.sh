@@ -50,8 +50,14 @@ do
     	# swaymsg 'bar mode hide' 1>/dev/null 2>/dev/null
 	fi
 
-	if [ $hour -ge '22' ] || [ $hour -lt '7' ] || [ $(( $hour % 2 )) -ne 0 ]; then
-		doas /usr/bin/wifi off 1>/dev/null 2>/dev/null
+	if [ $hour -gt '22' ] || [ $hour -lt '7' ] || [ $(( $hour % 2 )) -ne 0 ]; then
+    	if echo $(wifi) | grep -q 'on'; then
+    		doas /usr/bin/wifi off 1>/dev/null 2>/dev/null
+    	fi
+	else
+    	if echo $(wifi) | grep -q 'off'; then
+        	doas /usr/bin/wifi on 1>/dev/null 2>/dev/null
+        fi
 	fi
 
 	if [ $hour -lt '7' ]; then

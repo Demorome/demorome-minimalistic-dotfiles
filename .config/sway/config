@@ -33,12 +33,15 @@ set $workspace_messages 10
 # Startup programs that re-launch if Sway was reloaded.
 # Existing programs don't get auto-killed, so do that manually.
 # Useful to reload configs for daemons.
+# WARN: For whatever reason, at startup, pkill + program doesn't work (complains about command not existing).
 # exec_always pkill -INT mako; mako
-exec_always pkill -INT wlsunset; wlsunset -s 21:00 -S 06:30 -d 1800 -t 0 -g 0.70
-exec_always pkill -INT imapgoose; imapgoose
+# exec_always pkill -INT wlsunset; wlsunset -s 21:00 -S 06:30 -d 1800 -t 0 -T 6500 -g 1
+# exec_always pkill -INT imapgoose; imapgoose
 
 # Exec daemons that are unlikely to need to be re-launched.
 exec himitsud
+exec imapgoose
+exec wlsunset -s 21:00 -S 06:30 -d 1800 -t 0 -T 6500 -g 1
 # Could be nice to relaunch this, but it would probably kill current terminals.
 exec foot --server
 
@@ -106,7 +109,7 @@ bindsym Ctrl+$mod bar mode toggle
 #   output HDMI-A-1 resolution 1920x1080 position 1920,0
 #
 # You can get the names of your outputs by running: swaymsg -t get_outputs
-output * bg #000000 solid_color
+# output * bg #000000 solid_color
 
 focus_on_window_activation urgent
 
@@ -183,8 +186,8 @@ focus_wrapping no
     #bindsym Control+Space exec $menu
 
     # Notifications
-    bindsym $mod+n exec makoctl dismiss
-    bindsym $mod+Shift+n exec makctl dismiss -a
+    # bindsym $mod+n exec makoctl dismiss
+    # bindsym $mod+Shift+n exec makctl dismiss -a
 
     # TODO: Password manager?
     # TODO: Open terminal at a specific directory shortcuts?

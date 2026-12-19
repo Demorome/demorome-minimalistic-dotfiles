@@ -1,17 +1,10 @@
-# FIXME: Move these 2 to .profile!
-# Increase file descriptor limit.
-# This is in case you have a big codebase and a chunky LSP.
-#ulimit -n 4096
-
-fish_add_path /home/demorome/.dotnet/tools
-
 ### INTERACTIVE SHELL SETTINGS ###
 if not status --is-interactive
 	exit
 end
 
 set -gx FZF_DEFAULT_OPTS \
-	'--preview="smart-preview {}" 
+	'--preview="smart-preview {}"
 	--preview-window=right,66%'
 
 set -g __fish_git_prompt_show_informative_status 1
@@ -47,39 +40,6 @@ set -g fzf_binds \
 		echo "pos($half_match)"'
 	#--bind "alt-tab:toggle+down" --bind "alt-shift-tab:toggle+up"
 
-function pick-files-dirs-maybe-auto-cd
-    set -l ls_result (ls -Ap --group-directories-first --color=always)
-	if test -z "$ls_result"
-    	echo 'Empty directory.'
-    	commandline -f repaint
-    	return
-	end
-    set -l results (printf "%s\n" $ls_result | fzf -m --reverse --ansi -0 $fzf_binds)
-    set -l fzf_status $status
-    if test $fzf_status -eq 0
-		set -l last_char (string sub --start=-1 "$results")
-		if test $last_char != '/'; or test (count $results) -ge 2
-    		set -l cursor_pos (commandline --cursor)
-    		for val in $results
-    			commandline -i " \"$val\""
-    		end
-    		commandline --cursor $cursor_pos
-    		return
-		end
-		cd $results[1]
-	else if test $fzf_status -eq 69
-    	cd ..
-	else
-    	return
-	end
-
-	clear
-	ls-cmd
-	commandline -f repaint
-	# Recursion!
-	pick-files-dirs-maybe-auto-cd
-end
-
 bind alt-c fancy-cd
 bind alt-C fancy-cd-from-home
 bind -M insert alt-c fancy-cd
@@ -104,8 +64,6 @@ bind -M insert 'alt-`' __dir-mark-jump
 # == Keybindings
 #
 
-abbr -a weather 'wget -Sq -O - wttr.in/?T 2>/dev/null | less'
-
 # Sync Fish Vi-mode copy+pasting to global clipboard.
 # If we don't specify a --mode, "default" is used, aka Vi's "normal" mode, aka command mode.
 bind yy fish_clipboard_copy
@@ -120,16 +78,16 @@ bind --mode insert ctrl-r history-pager
 bind --mode default q backward-word
 
 # Allow changing cursor position without reaching for arrow keys or Normal mode.
-bind --mode insert ctrl-l forward-char 
-bind --mode insert ctrl-h backward-char 
+bind --mode insert ctrl-l forward-char
+bind --mode insert ctrl-h backward-char
 
 # 'echo' is there to insert a newline, so ls output is aligned.
-bind --mode insert alt-l 'pick-files-dirs-maybe-auto-cd'
+bind --mode insert alt-l 'pick-files-dirs-maybe-cd'
 bind --mode insert alt-h 'cd ..' clear 'ls-cmd' repaint
 bind --mode insert alt-j 'nextd' clear 'ls-cmd' repaint
 bind --mode insert alt-k 'prevd' clear 'ls-cmd' repaint
 
-#abbr --add c 'pick-files-dirs-maybe-auto-cd'
+#abbr --add c 'pick-files-dirs-maybe-cd'
 bind --mode insert ctrl-j down-or-search
 bind --mode insert ctrl-k up-or-search
 
@@ -157,11 +115,9 @@ function improve-grep-format
 	end
 end
 
-# 'ctrl-g' is for grepping inside the directory. 
+# 'ctrl-g' is for grepping inside the directory.
 # bind --mode insert ctrl-g 'commandline "grep -ri \'"' 'set -l cursor_pos (commandline --cursor)' 'commandline -i "\' | improve-grep-format"' 'commandline --cursor $cursor_pos'
 bind --mode insert ctrl-g 'livegrep'
-
-# TODO: Add 'git grep' shortcuts!
 
 # TODO: Improve fzf options here? Make it auto-open in xdg-open or $EDITOR?
 # TODO: Add file preview to fzf!
@@ -189,12 +145,6 @@ bind --mode insert ctrl-n 'commandline "echo \'- "' 'set -l cursor_pos (commandl
 # Open editor at the last line.
 bind --mode insert alt-n "$EDITOR +(wc -l < $NOTES) $NOTES"
 
-# Quick-open mail.
-abbr --add m 'aerc'
-# bind --mode insert ctrl-m 'aerc'
-
-abbr --add irc 'catgirl config'
-
 bind --mode insert ctrl-z 'fg' repaint
 bind --mode insert alt-z 'fg' repaint
 
@@ -205,7 +155,7 @@ bind --mode insert alt-z 'fg' repaint
 # TODO: Find a more ethical fzf replacement.
 set -g arg_finder '$(fzf -m --walker=file,follow,hidden --preview="cat {}")'
 abbr --add f --position anywhere $arg_finder 
-abbr --add F 'fzf -m' 
+abbr --add F 'fzf -m'
 #bind --mode insert ctrl-f 'commandline -i "\$(fzf -m --preview=\"cat {}\")"'
 #bind --mode insert ctrl-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
 bind --mode insert alt-f 'cd $(fzf -m --walker=dir,follow,hidden --preview="cat {}")' repaint
@@ -217,6 +167,7 @@ bind --mode insert ctrl-space -m default backward-char force-repaint
 bind --mode insert ctrl-shift-space 'commandline -i " "'
 
 abbr --add q exit
+abbr --add cl clear
 
 # Quick-enter local containter.
 # Mostly used to get glibc-reliant software working,
@@ -247,16 +198,16 @@ bind --mode goto l -m insert 'cd ~/learn' repaint 'echo' 'ls-cmd' repaint
 # 's' for Shell.
 bind --mode goto alt-s -m insert '$EDITOR ~/.config/fish/config.fish' repaint
 bind --mode goto s -m insert '$EDITOR ~/.config/fish/config.fish' repaint
-bind --mode goto alt-S -m insert 'cd ~/.config/fish' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-auto-cd'
-bind --mode goto S -m insert 'cd ~/.config/fish' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-auto-cd'
+bind --mode goto alt-S -m insert 'cd ~/.config/fish' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-cd'
+bind --mode goto S -m insert 'cd ~/.config/fish' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-cd'
 # 'm' for window Manager.
 bind --mode goto alt-m -m insert '$EDITOR ~/.config/sway/config' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto m -m insert '$EDITOR ~/.config/sway/config' repaint 'echo' 'ls-cmd' repaint
 # 'e' for Editor.
 bind --mode goto alt-e -m insert '$EDITOR ~/.config/kak/kakrc' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto e -m insert '$EDITOR ~/.config/kak/kakrc' repaint 'echo' 'ls-cmd' repaint
-bind --mode goto alt-E -m insert 'cd ~/.config/kak/autoload/user' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-auto-cd'
-bind --mode goto E -m insert 'cd ~/.config/kak/autoload/user' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-auto-cd'
+bind --mode goto alt-E -m insert 'cd ~/.config/kak/autoload/user' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-cd'
+bind --mode goto E -m insert 'cd ~/.config/kak/autoload/user' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-cd'
 # 't' for Terminal emulator.
 bind --mode goto alt-t -m insert '$EDITOR ~/.config/foot/foot.ini' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto t -m insert '$EDITOR ~/.config/foot/foot.ini' repaint 'echo' 'ls-cmd' repaint
@@ -264,8 +215,8 @@ bind --mode goto t -m insert '$EDITOR ~/.config/foot/foot.ini' repaint 'echo' 'l
 bind --mode goto B -m insert '$EDITOR ~/.config/w3m/keymap' repaint 'echo' 'ls-cmd' repaint
 bind --mode goto alt-B -m insert '$EDITOR ~/.config/w3m/keymap' repaint 'echo' 'ls-cmd' repaint
 # 'k' for Kakoune (offline wiki).
-bind --mode goto k -m insert 'cd ~/learn/wiki/kak' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-auto-cd'
-bind --mode goto alt-k -m insert 'cd ~/learn/wiki/kak' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-auto-cd'
+bind --mode goto k -m insert 'cd ~/learn/wiki/kak' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-cd'
+bind --mode goto alt-k -m insert 'cd ~/learn/wiki/kak' repaint 'echo' 'ls-cmd' repaint 'pick-files-dirs-maybe-cd'
 # Show help.
 bind --mode goto ? 'echo "TODO"'
 bind --mode goto alt-? 'echo "TODO"'
@@ -273,42 +224,6 @@ bind --mode goto alt-? 'echo "TODO"'
 #
 # == Visuals
 # 
-
-# Show the Vi-style mode in prompt.
-# TODO: Show this after the path?: https://www.reddit.com/r/fishshell/comments/lfb6ua/vi_mode_indicator_configuration/
-function fish_mode_prompt
-  switch $fish_bind_mode
-    case default
-      set_color --bold red
-      echo '[N]'
-    case insert
-      set_color --bold green
-      echo '[I]'
-    case replace_one
-      set_color --bold green
-      echo '[R]'
-    case replace
-      set_color --bold bryellow
-      echo '[R]'
-    case visual
-      set_color --bold brmagenta
-      echo '[V]'
-    case operator f F t T
-      set_color --bold cyan
-      echo '[N]'
-    case goto
-      set_color --bold yellow
-      echo '[GOTO]'
-  #case mark
-      # set_color --bold yellow
-      # echo '[MARK]'
-    case '*'
-      set_color --bold red
-      echo '[?]'
-  end
-  set_color --reset
-  echo ' '
-end
 
 # overwrite greeting
 # potentially disabling fastfetch
@@ -323,11 +238,31 @@ end
 # Translate error numbers into readable messages.
 abbr --add error errno
 
-abbr --add 4DIRS --set-cursor=! "$(string join \n -- 'for dir in */' 'cd $dir' '!' 'cd ..' 'end')"
-
 # Minimize distractions by hiding tabs and omnibar.
-abbr --add firefox 'exec firefox --kiosk'
-abbr --add discord 'exec firefox --kiosk discord.com/channels/@me'
+function firefox --wraps firefox
+    command firefox --kiosk --new-window $argv &
+    disown
+end
+
+# Browse current (g)it repo on the (w)eb.
+abbr -a wg 'git-web-browse'
+abbr -a gw 'git-web-browse'
+# Quick-open (m)ail.
+abbr --add m 'aerc'
+abbr --add irc 'catgirl config'
+abbr -a srht 'w3m git.sr.ht'
+abbr -a codeberg 'firefox codeberg.org ; exit'
+abbr -a github 'firefox github.com ; exit'
+abbr -a discord 'firefox discord.com/channels/@me ; exit'
+abbr -a friends 'firefox discord.com/channels/@me ; exit'
+abbr -a weather 'wget -Sq -O - wttr.in/?T 2>/dev/null | tee ~/weather | less'
+# Access cached-offline weather report.
+abbr -a weathero 'less < ~/weather'
+abbr -a weatheroff 'less < ~/weather'
+
+abbr -a log 'tail -f /var/log/messages'
+abbr -a logs 'tail -f /var/log/messages'
+abbr -a syslog 'tail -f /var/log/messages'
 
 # Convenient aliases for power management,
 # especially w/ doas config change to not require password for these.
@@ -335,9 +270,12 @@ abbr --add discord 'exec firefox --kiosk discord.com/channels/@me'
 abbr --add shutdown 'doas /sbin/poweroff'
 abbr --add poweroff 'doas /sbin/poweroff'
 abbr --add reboot 'doas /sbin/reboot'
+# Use a tricked-up path to ensure we get annoyed with a password request,
+# in case the regular path was added to `doas` config file.
+abbr --add wifio 'doas /usr/bin/./wifi on'
+abbr --add wifion 'doas /usr/bin/./wifi on'
 
 # Shortcuts to quick-open nvim with fuzzy file finding.
-# Based on a tip from https://micahkepe.com/blog/workflow-automation/
 # For fzf, the -m flag allows us to select multiple files with TAB,
 # and then these will be put in open buffers when we open Vim!
 #abbr --add v 'vim $(fzf -m --preview="bat --color=always {}")'
@@ -388,8 +326,19 @@ abbr -a dnw 'dotnet watch'
 # TODO: Use GOT (Game of Trees) instead, since it's anti-LLM?
 # Mostly based on https://github.com/lewisacidic/fish-git-abbr
 abbr --add g 'git status -sb'
-abbr --add lg 'lazygit'
-abbr --add gg 'lazygit'
+
+function my-git-grep --wraps 'git grep'
+    git grep --color=always --column -nIE $argv
+end
+function fzf-grep
+    fzf --ansi \
+        --preview-window=up,40%,border-bottom \
+        --delimiter ":" \
+        --preview "smart-preview {1} {2} {3}" \
+        --bind "enter:execute:track-recent-files {1} && $EDITOR +{2}:{3} {1}"
+end
+abbr --add --set-cursor=! gg 'my-git-grep -i \'!\' | fzf-grep'
+abbr --add --set-cursor=! ggr 'my-git-grep -i \'!\' | fzf-grep'
 
 abbr --add ga "git add -p"
 # Adds all files to the git index, including untracked.
