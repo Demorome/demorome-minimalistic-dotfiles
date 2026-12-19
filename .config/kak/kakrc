@@ -4,7 +4,6 @@ require-module config-yank
 require-module config-ctags
 
 # TODO: FIXME!
-#require-module config-git
 #require-module config-lsp
 #require-module config-kak-tree-sitter
 
